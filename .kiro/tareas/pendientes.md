@@ -134,3 +134,38 @@ Tareas por hacer. Leyenda: `[ ]` por hacer · `[!]` bloqueada · P0/P1/P2 priori
   un commit nuevo lo arregla. No está subido.
 - [ ] `GEN-05` (P2) Mover `_vid.txt` y `ATT-BIGUPD.txt` a `readmes/` y
   actualizar las rutas en `.kiro/steering/structure.md` y en las tareas.
+
+## Lista de Indeseables (Naughty List) — en curso
+- [~] `NAUGHTY-01` Sistema y pestaña "📜 Naughty List" en la enciclopedia (visible en evento de invierno o debug). Datos de 13 contratos en `Modelo/config.js` (NAUGHTY_LIST_CONTRACTS, NAUGHTY_LIST_MILESTONES, NAUGHTY_LIST_FINAL_REWARD) con assets de `Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/`. Progreso guardado en `gameState.naughtyList`. Ningún contrato está en `status: 'ready'`, así que ninguno suma progreso todavía. Sin verificar en navegador (el volcado headless no respondió).
+- [ ] `NAUGHTY-02` Mecánicas pendientes: Ballsnow (4 tipos), Bycee (skins a decidir), Cand/Candsthom (velas), DJ Pyce (vallas altavoz), Handspark + Electratters, Elfster, House Pyce (vida base 63/67), OctoPyce + Squid Pyce, Pycestar (invocado por MoonStar), Pyramid Pyce (antorchas), Pytter (tutorial), Ruinic Pyce (pergamino), Santa Pyce (regalos de Frosty Extremo).
+- [ ] `NAUGHTY-03` Torres ISt (evos Electric/Thundervolt/Corecharger) y familia Granate (Obsidian/Lava/Volcano) con sus ataques y explosiones.
+- [ ] `NAUGHTY-04` Registrar en SKINS_DATA: Rewamp Blanco y Rosa, Candycane, Pain to Paint, Present set y Christmas Tree (negra).
+- [ ] `NAUGHTY-05` Entrada en Update Logs (ES y EN) cuando haya contratos jugables.
+
+- [~] NAUGHTY-06 ISt (Electric/Thundervolt/Corecharger) y familia Granate (Obsidian/Lava/Volcano) implementadas en TOWER_TYPES + mecánicas (detonateISt, launchGranateMeteor, updateGranateEffects). Se desbloquean con 7 y 13 contratos completados. Pendiente: G-Tack y duckgrades de Granate, duckgrade Descurecarga de ISt, verificación en navegador.
+- [~] NAUGHTY-07 DJ Pyce: 7 vallas DJ en Urbanistic Road lo invocan junto con Rebel y 2 Builder Pyce (checkDJPyceSpawn). Contrato listo: matar a DJ Pyce. Pendiente: verificar en navegador; djPyceSpawned no se reinicia entre partidas.
+- [~] NAUGHTY-08 Bycee: equipar Bombuzzer, Honey Phantom (reskins de Bombot, 200 PyCoins) o Business Set (150 PyCoins) cuenta como contrato. Pendiente: confirmar el grupo final con el usuario (musical y pintura están a 300 PyCoins).
+
+
+## Efectos numerados y skins del contrato navideño (en curso)
+- Convención: cada efecto lleva el número de su archivo (Zap_1 = 1, Thunderclouds_2 = 2, Core_3 = 3). Si varias skins comparten un proyectil, usan la misma entrada de `NAUGHTY_EFFECTS` (config.js).
+- ISt: explosión por evolución (ist_explosion_1/2/3). Granate: proyectil y lava por evolución (granate_proj_N / granate_tile_N).
+- Christmas Tree (negra): proyectiles tree_proj_1_2 (evos 1-2) y tree_proj_3_4 (evos 3-4); suelta regalos al matar (30%). Se desbloquea con 13 contratos + Pase de Invierno nivel 50.
+- Candycane (ISt, hito 7) y Pain to Paint (Grey, hito 11) registradas en SKINS_DATA y desbloqueadas por hito.
+- Bycee cuenta: Bombuzzer, Honey Phantom, Splatted + Acuagun, Business Set (150), Jonk (flor) y Pain to Paint.
+- Pendiente: Present Glob Set y Rewamp Blanco/Rosa sin registrar (falta confirmar familia/ids). Sin verificar en navegador.
+
+## Contratos navideños: estado tras la implementación completa (sin verificar en navegador)
+- Módulo nuevo: Controlador/navidad-contratos.js (Ballsnow, Elfster, velas, pergamino de Ruinic, Pyramid Pyce, Santa, OctoPyce, House Pyce, Handspark, Pycestar, Pytter). Cargado antes de game.js.
+- Datos: Modelo/config.js (NAUGHTY_CONTRACT_GOALS, enemigos, skins Rewamp Blanco/Rosa, Present x4, Candycane, Pain to Paint, Christmas Tree).
+- Torres y G-Tacks: ISt (hiperelectricos), Granate (lluvia de meteoritos). Duckgrades: dg_ISt y dg_Granate.
+- Suposiciones a confirmar: (1) pergamino de Ruinic: 'arriba' toca la pirámide de arriba, 'abajo' la de abajo, 'ambos' las dos en orden; (2) Pycestar aparece cuando MoonStar baja al 50 % de vida; (3) OctoPyce aparece en la oleada extra; (4) Handspark se invoca a las 23:00 en Frosty o con insulto en el chat; (5) regalos de Santa: 14 s de vida, máximo 2 a la vez.
+- Pendiente: visuales de antorcha, piedra de pirámide y pergamino son emojis (no hay assets); Bycee y ISt/Granate sin prueba en navegador.
+
+## Navidad: skins de efecto fuera de la tienda, logo navideño y Update Log (effects38)
+- Quitadas de la tienda las skins generadas por efecto (categoría "✨ Efectos"). El efecto se elige en el selector "Efecto de la skin Rewamp" (towerSkinEffects). Los ids antiguos "<skin>__fx_<efecto>" se normalizan al cargar a la skin base.
+- Logo navideño (ChristmasLogoGLD.png) en login y carga según isWinterEventActive(); en las cabeceras del Pase de Invierno y del Calendario de Adviento siempre.
+- Update Log: entrada V6.1-2 "FROZEN CALENDAR CHRISTMAS · GlD Christmas PART 2" (ES y EN), encima de V6.1-1.
+- Handspark: ventana de 23:00 a 00:00 confirmada por el usuario (antes solo la hora 23).
+- Confirmado por el usuario: Ruinic (arriba/abajo/ambos), Pycestar al 50 % con MoonStar, OctoPyce en la oleada extra, Rewamp Blanco/Rosa a las familias Blanca/Rosa, Present con una familia distinta por skin.
+- Pendiente de verificar en navegador: todo lo anterior. node --check pasa en game.js y navidad-contratos.js.

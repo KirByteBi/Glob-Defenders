@@ -1486,3 +1486,284 @@ const DUCKPASS_WINTER_EFFECTS = {
     { level: 98, effect: 'golden' }
   ]
 };
+
+// ===== Lista de Indeseables (Naughty List): contratos del evento navideño =====
+// status: 'ready'   = la mecánica ya suma progreso (recordNaughtyListEvent en game.js).
+//         'pending' = falta implementar enemigo o mecánica (pendingReason, solo se ve en debug).
+// goal.event: evento que suma progreso. hint: pista vaga en silueta (sin spoilers).
+const NAUGHTY_LIST_ROOT = 'Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/Enemigos contratados/';
+const NAUGHTY_LIST_CONTRACTS = [
+  {
+    id: 'ballsnow', number: 1, image: NAUGHTY_LIST_ROOT + 'Ballsnow (1).png',
+    name: { es: 'Ballsnow', en: 'Ballsnow' },
+    hint: { es: 'Derrota a las cuatro bolas, una a una.', en: 'Defeat all four snowballs, one by one.' },
+    lore: { es: 'Bolas de nieve un tanto revoltosas que ruedan y se podrían agrupar para formar un muñeco de nieve, pero algunas no hacen caso de otras. Son así de rebeldes.', en: 'Somewhat rowdy snowballs that roll around and could group into a snowman, but some ignore the others. They are that rebellious.' },
+    goal: { type: 'distinct', event: 'enemy_kill', enemies: ['Ballsnow_1', 'Ballsnow_2', 'Ballsnow_3', 'Ballsnow_4'], target: 4 },
+    status: 'pending', pendingReason: 'Los 4 Ballsnow todavía no existen como enemigos.'
+  },
+  {
+    id: 'bycee', number: 2, image: NAUGHTY_LIST_ROOT + 'Bycee.png',
+    name: { es: 'Bycee', en: 'Bycee' },
+    hint: { es: 'Equipa un estilo de pintura, música o abeja.', en: 'Equip a paint, music or bee style.' },
+    lore: { es: 'Alguien quiso mezclar un Pyce con una abeja, dando lugar a este peculiar ser azulado con alas. No produce miel de forma natural, sino que la crea a partir de las sustancias que encuentra... Y sabe horrible, aunque técnicamente sigue siendo miel.', en: 'Someone tried to mix a Pyce with a bee, creating this peculiar blue winged being. It does not make honey naturally; it builds its own from whatever substances it finds. It tastes awful, though technically it is still honey.' },
+    goal: { type: 'skin_equip', event: 'skin_equip', items: ['bombuzzer_reskin', 'honey_phantom_reskin', 'splatted_acuagun', 'business_duck_set', 'jonk_set', 'pain_to_paint_set'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'cand', number: 3, image: NAUGHTY_LIST_ROOT + 'Candsthom.png',
+    name: { es: 'Cand / Candsthom', en: 'Cand / Candsthom' },
+    hint: { es: 'Quema cinco velas en Sunlight Seaside, con fuego.', en: 'Burn five candles on Sunlight Seaside, with fire.' },
+    lore: { es: 'Cand es una vela solitaria buscada constantemente por alguien desconocido desde hace años. Candsthom es el fantasma de Cand, derritiéndose y ardiendo de odio, liberado posiblemente para no dejar vivo a quien lo busca, con un calor que probablemente no hará ninguna gracia a los Globs.', en: 'Cand is a lonely candle that someone unknown has been searching for, for years. Candsthom is Cand\'s ghost, melting and burning with hatred, possibly released so that no one who seeks it survives, with a heat that will surely not please the Globs.' },
+    goal: { type: 'candles_burned', event: 'candle_burned', target: 5 },
+    status: 'pending', pendingReason: 'Las velas de Sunlight Seaside no existen.'
+  },
+  {
+    id: 'dj_pyce', number: 4, image: NAUGHTY_LIST_ROOT + 'DJ Pyce.png',
+    name: { es: 'DJ Pyce', en: 'DJ Pyce' },
+    hint: { es: 'Pon altavoces donde la ciudad tenga ritmo.', en: 'Place speakers where the city has a beat.' },
+    lore: { es: 'Al parecer los Pyces ahora quieren copiar a los Globs. Este fiestero, acompañado por Rebel Pyces, hará lo posible por arruinar tu tranquilidad con buena marcha.', en: 'Apparently the Pyces now want to copy the Globs. This party-goer, with Rebel Pyces, will do everything to ruin your peace with a good beat.' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['DJ_Pyce'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'handspark', number: 5, image: NAUGHTY_LIST_ROOT + 'Handspark.png',
+    name: { es: 'Handspark', en: 'Handspark' },
+    hint: { es: 'Frosty entre las 23:00 y las 00:00, o una mala palabra en el chat.', en: 'Frosty between 23:00 and midnight, or a rude word in chat.' },
+    lore: { es: 'Handspark es un regalo consumido por dos manos eléctricas hechas de una materia negra de función desconocida, pero capaz de generar una descarga suficiente para iluminar un vecindario entero; dentro guarda un suministro de esta materia y una bombilla para recargarse (o quizás una batería de por medio). Electratters es un enemigo formado por dos de estas manos eléctricas que dan miedo con solo verlos y emergen desde debajo del suelo cuando hay mucha electricidad acumulada en la zona.', en: 'Handspark is a gift consumed by two electric hands made of a black material of unknown purpose, yet able to generate a discharge strong enough to light up a whole neighborhood. Inside it keeps a supply of this material and a light bulb to recharge (or perhaps a battery in between). Electratters are enemies made of two of these electric hands. They are frightening just to look at, and they emerge from beneath the ground when a lot of electricity has built up in the area.' },
+    goal: { type: 'handspark_defeated', event: 'handspark_defeated', target: 1 },
+    status: 'pending', pendingReason: 'Handspark y Electratters no existen como enemigos.'
+  },
+  {
+    id: 'elfster', number: 6, image: NAUGHTY_LIST_ROOT + 'Elfster.png',
+    name: { es: 'Elfster', en: 'Elfster' },
+    hint: { es: 'Aparece al azar en Gelatin Lake. Muy resistente.', en: 'Random on Gelatin Lake. Very tough.' },
+    lore: { es: 'Un Monster peculiar vestido de elfo que reparte regalos. Al parecer engordó un poco y el traje no le cabe del todo, pero cumple con su cometido.', en: 'A peculiar Monster dressed as an elf who hands out gifts. Apparently he gained a little weight and the suit no longer fits, but he does his job.' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Elfster'], target: 1 },
+    status: 'pending', pendingReason: 'Elfster no existe como enemigo.'
+  },
+  {
+    id: 'house_pyce', number: 7, image: NAUGHTY_LIST_ROOT + 'House Pyce.png',
+    name: { es: 'House Pyce', en: 'House Pyce' },
+    hint: { es: 'Tu base, en 63 o 67 de vida exactos.', en: 'Your base, at exactly 63 or 67 health.' },
+    lore: { es: 'Un Pyce construido con los cimientos de las casas que se habían fabricado para los Globs y que quedaron devastadas tras la separación de las islas. Es prácticamente ciego por el tablón que lleva y porque su pantalla es una ventana.', en: 'A Pyce built from the foundations of the houses made for the Globs, devastated after the islands split. It is practically blind because of the plank it carries and because its screen is a window.' },
+    goal: { type: 'base_health_exact', event: 'base_health_check', values: [63, 67], target: 1 },
+    status: 'pending', pendingReason: 'House Pyce no existe como enemigo (el chequeo de vida exacta sí está diseñado).'
+  },
+  {
+    id: 'octopyce', number: 8, image: NAUGHTY_LIST_ROOT + 'OctoPyce.png',
+    name: { es: 'OctoPyce', en: 'OctoPyce' },
+    hint: { es: 'Sunlight Seaside: deja que un calamar llegue a tu base.', en: 'Sunlight Seaside: let a squid reach your base.' },
+    lore: { es: 'En el mar playero se escondía un Pyce con forma de pulpo. Él y Squid Pyce (de SGM) traen problemas allá donde van: este pulpo intenta acabar con el calamar y viceversa.', en: 'A Pyce shaped like an octopus hid in the beach sea. It and Squid Pyce (from SGM) cause trouble wherever they go: this octopus tries to finish off the squid and vice versa.' },
+    goal: { type: 'squid_reached_base', event: 'squid_reached_base', target: 1 },
+    status: 'pending', pendingReason: 'OctoPyce y Squid Pyce no existen como enemigos.'
+  },
+  {
+    id: 'pycestar', number: 9, image: NAUGHTY_LIST_ROOT + 'Pycestar (RW).png',
+    name: { es: 'Pycestar', en: 'Pycestar' },
+    hint: { es: 'A la mitad de la luna cae una estrella.', en: 'Halfway through the moon, a star falls.' },
+    lore: { es: 'Una estrella antes contemplada como una divinidad caída del Pycemet, ahora fusionada con un auténtico Pyce, pareciéndose a una estrella Pyce y muy similar a MoonStar Pyce.', en: 'A star once seen as a fallen deity of the Pycemet, now fused with a real Pyce, looking like a Star Pyce and very similar to MoonStar Pyce.' },
+    goal: { type: 'summoned_by', event: 'boss_summon', boss: 'MoonStar_Pyce', target: 1 },
+    status: 'pending', pendingReason: 'MoonStar_Pyce todavía no invoca enemigos.'
+  },
+  {
+    id: 'pyramid_pyce', number: 10, image: NAUGHTY_LIST_ROOT + 'Pyramid Pyce (RW).png',
+    name: { es: 'Pyramid Pyce', en: 'Pyramid Pyce' },
+    hint: { es: 'Tras Ruinic, en Aridez: fuego para encender y jabón para limpiar.', en: 'After Ruinic, in Aridez: fire to light, soap to clean.' },
+    lore: { es: 'Un Pyce que se adentró en las pirámides y quedó atrapado en lo más profundo. Con los años se convirtió en un Pyce triangular y en una pirámide simplista, pero ahora es un ser corrupto adicto a los misterios del lugar, intentando escapar de una obsesión insana por haber perdido lo que quiso ser: un Pyce aventurero sin más.', en: 'A Pyce that wandered into the pyramids and got trapped deep inside. Over the years it became a triangular Pyce and a simplistic pyramid, but now it is a corrupted being addicted to the place\'s mysteries, trying to escape an unhealthy obsession with having lost what it wanted to be: just an adventurous Pyce.' },
+    goal: { type: 'pyramid_quest', event: 'pyramid_quest', target: 1 },
+    status: 'pending', pendingReason: 'Falta la mecánica de antorchas y limpieza de Aridez Escalofriante.'
+  },
+  {
+    id: 'pytter', number: 11, image: NAUGHTY_LIST_ROOT + 'Pytter.png',
+    name: { es: 'Pytter', en: 'Pytter' },
+    hint: { es: 'Borra las torres del tutorial, tres veces.', en: 'Delete the tutorial towers, three times.' },
+    lore: { es: 'Un Pyce nutria algo curioso, bastante egoísta pero muy torpe, que solo sale del agua para molestar.', en: 'A rather curious otter-like Pyce, quite selfish but very clumsy, that only leaves the water to bother people.' },
+    goal: { type: 'tutorial_sabotage', event: 'tutorial_sabotage', target: 3 },
+    status: 'pending', pendingReason: 'Falta la mecánica de sabotaje en el tutorial.'
+  },
+  {
+    id: 'ruinic_pyce', number: 12, image: NAUGHTY_LIST_ROOT + 'Ruinic Pyce (RW).png',
+    name: { es: 'Ruinic Pyce', en: 'Ruinic Pyce' },
+    hint: { es: 'Sigue el pergamino del mapa: arriba, abajo o ambos.', en: 'Follow the scroll on the map: up, down or both.' },
+    lore: { es: 'Un Pyce que antes protegía una pirámide en Bitlands (como muestran su apariencia y pilares rotos), pero que ahora ha cambiado de parecer y, además de defenderla, extermina a quienes intentan tocarla con sus ratones o dedos.', en: 'A Pyce that once guarded a pyramid in Bitlands (as its appearance and broken pillars show), but has changed its mind: besides defending it, it wipes out anyone who tries to touch it with their mice or fingers.' },
+    goal: { type: 'scroll_puzzle', event: 'scroll_puzzle', target: 1 },
+    status: 'pending', pendingReason: 'Falta el pergamino y el puzle de las dos pirámides del mapa.'
+  },
+  {
+    id: 'santa_pyce', number: 13, image: NAUGHTY_LIST_ROOT + 'Santa Pyce (RW).png',
+    name: { es: 'Santa Pyce', en: 'Santa Pyce' },
+    hint: { es: 'Elf Pyce enmarcado y regalos en Frosty Extremo.', en: 'Framed Elf Pyce and gifts in Frosty Extreme.' },
+    lore: { es: 'Este Papá Noel Pyce fue secuestrado por NOsense cuando aún vivía en Techspawn y ahora es una celebridad un tanto cansada de fingir que es el señor de la Navidad... ¡porque no lo es! Para mantener su fachada y su reputación en lo más alto, acaba esclavizando en parte a Elf Pyces, aunque solo se le conozca por eso.', en: 'This Santa Pyce was kidnapped by NOsense while still living in Techspawn, and is now a celebrity somewhat tired of pretending to be the lord of Christmas... because he is not! To keep his facade and reputation at the top, he ends up partly enslaving Elf Pyces, though he is only known for that.' },
+    goal: { type: 'santa_quest', event: 'santa_quest', target: 1 },
+    status: 'pending', pendingReason: 'Faltan los regalos clicables de Frosty Christmas Extremo (7 rojos, 3 verdes, 6 azules).'
+  }
+];
+
+// Recompensas por contratos completados (hitos de la barra amarilla).
+// image: vista previa de la recompensa (assets en Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/).
+const NAUGHTY_LIST_REWARDS_ROOT = 'Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/';
+const NAUGHTY_LIST_MILESTONES = [
+  { at: 3, rewards: [
+      { type: 'skin', id: 'rewamp_white_set', name: { es: 'Rewamp Blanco', en: 'White Rewamp' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Rewamps/Blanco/WhiteRewampEVO1.png' },
+      { type: 'skin', id: 'rewamp_pink_set', name: { es: 'Rewamp Rosa', en: 'Pink Rewamp' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Rewamps/Rosa/PinkRewampEVO1.png' }
+    ], status: 'pending', pendingReason: 'Las skins Rewamp Blanco y Rosa aún no están registradas en SKINS_DATA.' },
+  { at: 7, rewards: [
+      { type: 'tower', id: 'ISt', name: { es: 'ISt (torre instantánea)', en: 'ISt (instant tower)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/ElectricGlob_EVO1.png' },
+      { type: 'skin', id: 'candycane_set', name: { es: 'Candycane (skin de ISt)', en: 'Candycane (ISt skin)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/CandyCaneGlob_SKEVO1.png' }
+    ], status: 'pending', pendingReason: 'La torre ISt ya existe; falta la skin Candycane en SKINS_DATA.' },
+  { at: 11, rewards: [
+      { type: 'skin', id: 'pain_to_paint_set', name: { es: 'Pain to Paint Set', en: 'Pain to Paint Set' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Painter Artist Glob (EVO2).png' },
+      { type: 'skin', id: 'present_black_set', name: { es: 'Present Glob (negro)', en: 'Present Glob (black)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/BlacksentKirbGlobEVO1.png' }, { type: 'skin', id: 'present_blue_set', name: { es: 'Present Glob (azul)', en: 'Present Glob (blue)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/BluesentPyceGlobEVO1.png' }, { type: 'skin', id: 'present_red_set', name: { es: 'Present Glob (rojo)', en: 'Present Glob (red)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/RedsentGlobEVO1.png' }, { type: 'skin', id: 'present_yellow_set', name: { es: 'Present Glob (amarillo)', en: 'Present Glob (yellow)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/YellowsentCoalGlobEVO1.png' }
+    ], status: 'pending', pendingReason: 'Los sets Pain to Paint y Present aún no están registrados en SKINS_DATA.' },
+  { at: 13, rewards: [
+      { type: 'tower', id: 'Obsidian_Granate', name: { es: 'Familia Granate', en: 'Garnet Family' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Obsidian Glob (EVO1).png' },
+      { type: 'skin', id: 'gingerbread_set', name: { es: 'Gingerbread', en: 'Gingerbread' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png' }
+    ], status: 'ready', pendingReason: '' }
+];
+
+// Recompensa final: completar la Naughty List y el Pase de Invierno.
+const NAUGHTY_LIST_FINAL_REWARD = { id: 'christmas_tree_set', name: { es: 'Christmas Tree (negra)', en: 'Christmas Tree (black)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png', status: 'pending', pendingReason: 'Falta definir los custom effects y los regalos al morir.' };
+
+// ===== Torres y enemigos del contrato navideño (Naughty List) =====
+// ISt: torre instantánea eléctrica (stun + encadenado + aceleración de recarga).
+// Familia Granate: meteoritos que suben, caen y dejan lava al impactar.
+const NAUGHTY_LIST_TOWER_TYPES = {
+  'ISt': { name: 'tower_ISt_name', damage: 40, range: 110, speed: 0, cost: 350, evolution: 'Thundervolt_ISt', image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/ElectricGlob_EVO1.png', projectile: 'none', desc: 'tower_ISt_desc', family: 'ISt', unlocked: false, stunTime: 2, chainMin: 1, chainMax: 2, chainLinks: 2, reloadBoost: 1.5, reloadBoostTime: 3 },
+  'Thundervolt_ISt': { name: 'tower_Thundervolt_ISt_name', damage: 70, range: 125, speed: 0, cost: 700, evolution: 'Corecharger_ISt', image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/Thundervolt_EVO2.png', projectile: 'none', desc: 'tower_Thundervolt_ISt_desc', family: 'ISt', unlocked: false, stunTime: 2.5, chainMin: 3, chainMax: 4, chainLinks: 4, reloadBoost: 1.75, reloadBoostTime: 4 },
+  'Corecharger_ISt': { name: 'tower_Corecharger_ISt_name', damage: 120, range: 140, speed: 0, cost: 1400, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/Corecharger_EVO3.png', projectile: 'none', desc: 'tower_Corecharger_ISt_desc', family: 'ISt', unlocked: false, stunTime: 3, chainMin: 4, chainMax: 5, chainLinks: 5, reloadBoost: 2, reloadBoostTime: 5 },
+  'Obsidian_Granate': { name: 'tower_Obsidian_Granate_name', damage: 60, range: 220, speed: 0.4, cost: 450, evolution: 'Lava_Granate', image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Obsidian Glob (EVO1).png', projectile: 'meteor', desc: 'tower_Obsidian_Granate_desc', family: 'Granate', unlocked: false, fireTime: 4, fireDps: 12 },
+  'Lava_Granate': { name: 'tower_Lava_Granate_name', damage: 110, range: 240, speed: 0.45, cost: 900, evolution: 'Volcano_Granate', image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Lava Glob (EVO2).png', projectile: 'meteor', desc: 'tower_Lava_Granate_desc', family: 'Granate', unlocked: false, fireTime: 5, fireDps: 18 },
+  'Volcano_Granate': { name: 'tower_Volcano_Granate_name', damage: 200, range: 260, speed: 0.5, cost: 1800, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Volcano Glob (EVO3).png', projectile: 'meteor', desc: 'tower_Granate_desc', family: 'Granate', unlocked: false, fireTime: 6, fireDps: 25 }
+};
+Object.assign(TOWER_TYPES, NAUGHTY_LIST_TOWER_TYPES);
+
+// DJ Pyce (Urbanistic Road, con 7 vallas altavoz DJ) y su Builder Pyce (martillos).
+const NAUGHTY_LIST_ENEMY_TYPES = {
+  'DJ_Pyce': { name: 'enemy_DJ_Pyce_name', desc: 'enemy_DJ_Pyce_desc', health: 900, speed: 0.9, reward: 300, image: NAUGHTY_LIST_ROOT + 'DJ Pyce.png', enemyClass: 'tank', djPyce: true, category: 'other' },
+  'Builder_Pyce': { name: 'enemy_Builder_Pyce_name', desc: 'enemy_Builder_Pyce_desc', health: 260, speed: 0.6, reward: 60, image: NAUGHTY_LIST_ROOT + 'Builder Pyce.png', enemyClass: 'medium', builderHammer: true, category: 'other' }
+};
+Object.assign(ENEMY_TYPES, NAUGHTY_LIST_ENEMY_TYPES);
+
+// ===== Efectos numerados del contrato navideño =====
+// Cada efecto lleva el número del archivo (Zap_1 = 1, Thunderclouds_2 = 2...).
+// Si varias skins comparten un mismo proyectil, usan la misma entrada.
+const NAUGHTY_EFFECTS = {
+  ist_explosion_1: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/Explosiones/Zap_1.png' },
+  ist_explosion_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/Explosiones/Thunderclouds_2.png' },
+  ist_explosion_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/Explosiones/Core_3.png' },
+  granate_proj_1: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Falling Obsidian (1).png' },
+  granate_tile_1: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Broken Obsidian (1.1).png' },
+  granate_proj_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Ignited Falling Obsidian (2).png' },
+  granate_tile_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Ignited Broken Obsidian (2.1).png' },
+  granate_proj_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Falling Meteorite (3).png' },
+  granate_tile_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Kaboomteorite (3.1).png' },
+  // Christmas Tree: OrnamentalShot_1-2 (evos 1 y 2) y SupernamentShot_3-4 (evos 3 y 4).
+  tree_proj_1_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/Ataques/OrnamentalShot_1-2.png' },
+  tree_proj_3_4: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/Ataques/SupernamentShot_3-4.png' }
+};
+
+// Skins del contrato. Candycane es de la familia ISt; Pain to Paint, de la gris;
+// Christmas Tree, de la negra (Comet_Glob) con proyectiles propios y regalos al matar.
+SKINS_DATA.ISt = [
+  { id: 'candycane_set', name: 'skin_candycane_name', desc: 'skin_candycane_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_isst',
+    skins: {
+      'ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/CandyCaneGlob_SKEVO1.png',
+      'Thundervolt_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/ChristmasCaneGlob_SKEVO2.png',
+      'Corecharger_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/DecoratedCaneGlob_SKEVO3.png'
+    } }
+];
+SKINS_DATA.Grey.push(
+  { id: 'pain_to_paint_set', name: 'skin_pain_to_paint_name', desc: 'skin_pain_to_paint_desc', cost: 250, type: 'pycoin', postEventBuyable: true, isSpecial: true, unlockCondition: 'naughty_pain',
+    skins: {
+      'Old_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Splatted Glob (EVO1).png',
+      'Pyce_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Painter Artist Glob (EVO2).png',
+      'SpyGlob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Splat-drone Glob (EVO3).png'
+    } }
+);
+SKINS_DATA.Comet_Glob.push(
+  { id: 'christmas_tree_set', name: 'skin_christmas_tree_name', desc: 'skin_christmas_tree_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_final', giftsOnKill: true,
+    skins: {
+      'Comet_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/FestivedGlob_EVO1.png',
+      'Dark_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/SmallTreeGlob_EVO2.png',
+      'Demglob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/PineTreeGlob_EVO3.png',
+      'Void_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png'
+    },
+    projectileFx: { 'Comet_Glob': 'tree_proj_1_2', 'Dark_Glob': 'tree_proj_1_2', 'Demglob': 'tree_proj_3_4', 'Void_Glob': 'tree_proj_3_4' } }
+);
+
+// ===== Estado final de los 13 contratos (todos jugables) =====
+// Sobrescribe el estado 'pending' de arriba. Las mecánicas están en Controlador/navidad-contratos.js.
+const NAUGHTY_CONTRACT_GOALS = {
+  ballsnow: { goal: { type: 'distinct', event: 'enemy_kill', enemies: ['Ballsnow_1', 'Ballsnow_2', 'Ballsnow_3', 'Ballsnow_4'], target: 4 } },
+  cand: { goal: { type: 'candles', event: 'candle_burned', target: 5 } },
+  handspark: { goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Handspark'], target: 1 } },
+  elfster: { goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Elfster'], target: 1 } },
+  house_pyce: { goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['House_Pyce'], target: 1 } },
+  octopyce: { goal: { type: 'squid_reached_base', event: 'squid_reached_base', target: 1 } },
+  pycestar: { goal: { type: 'summoned_by', event: 'boss_summon', boss: 'MoonStar_Pyce', target: 1 } },
+  pyramid_pyce: { goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Pyramid_Pyce'], target: 1 }, requires: 'ruinic_pyce' },
+  pytter: { goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Pytter'], target: 1 } },
+  ruinic_pyce: { goal: { type: 'scroll_puzzle', event: 'scroll_puzzle', target: 1 } },
+  santa_pyce: { goal: { type: 'santa_gifts', event: 'santa_gift', target: 1 }, requires: undefined }
+};
+NAUGHTY_LIST_CONTRACTS.forEach(contract => {
+  const override = NAUGHTY_CONTRACT_GOALS[contract.id];
+  if (override) Object.assign(contract, override, { status: 'ready', pendingReason: '' });
+});
+
+// Enemigos de los contratos (Ballsnow, Elfster, House, OctoPyce, Pycestar, Handspark...).
+Object.assign(ENEMY_TYPES, {
+  'Ballsnow_1': { name: 'enemy_Ballsnow_1_name', desc: 'enemy_Ballsnow_1_desc', health: 120, speed: 2.2, reward: 25, image: NAUGHTY_LIST_ROOT + 'Ballsnow (1).png', category: 'other' },
+  'Ballsnow_2': { name: 'enemy_Ballsnow_2_name', desc: 'enemy_Ballsnow_2_desc', health: 120, speed: 2.2, reward: 25, image: NAUGHTY_LIST_ROOT + 'Ballsnow (2).png', category: 'other' },
+  'Ballsnow_3': { name: 'enemy_Ballsnow_3_name', desc: 'enemy_Ballsnow_3_desc', health: 120, speed: 2.2, reward: 25, image: NAUGHTY_LIST_ROOT + 'Ballsnow (3).png', category: 'other' },
+  'Ballsnow_4': { name: 'enemy_Ballsnow_4_name', desc: 'enemy_Ballsnow_4_desc', health: 120, speed: 2.2, reward: 25, image: NAUGHTY_LIST_ROOT + 'Ballsnow (4).png', category: 'other' },
+  'Elfster': { name: 'enemy_Elfster_name', desc: 'enemy_Elfster_desc', health: 1600, speed: 0.5, reward: 300, image: NAUGHTY_LIST_ROOT + 'Elfster.png', enemyClass: 'tank', category: 'other', mapSource: 'gelatin_lake' },
+  'House_Pyce': { name: 'enemy_House_Pyce_name', desc: 'enemy_House_Pyce_desc', health: 900, speed: 0.7, reward: 250, image: NAUGHTY_LIST_ROOT + 'House Pyce.png', enemyClass: 'tank', category: 'other' },
+  'Squid_Pyce': { name: 'enemy_Squid_Pyce_name', desc: 'enemy_Squid_Pyce_desc', health: 350, speed: 1.5, reward: 60, image: NAUGHTY_LIST_ROOT + 'Squid Pyce.png', squid: true, category: 'other' },
+  'OctoPyce': { name: 'enemy_OctoPyce_name', desc: 'enemy_OctoPyce_desc', health: 1400, speed: 0.9, reward: 400, image: NAUGHTY_LIST_ROOT + 'OctoPyce.png', enemyClass: 'tank', category: 'other' },
+  'Pycestar': { name: 'enemy_Pycestar_name', desc: 'enemy_Pycestar_desc', health: 2600, speed: 0.6, reward: 700, image: NAUGHTY_LIST_ROOT + 'Pycestar (RW).png', enemyClass: 'tank', category: 'other' },
+  'Handspark': { name: 'enemy_Handspark_name', desc: 'enemy_Handspark_desc', health: 3200, speed: 0.45, reward: 800, image: NAUGHTY_LIST_ROOT + 'Handspark.png', enemyClass: 'tank', stunImmune: true, category: 'other' },
+  'Electratter': { name: 'enemy_Electratter_name', desc: 'enemy_Electratter_desc', health: 260, speed: 1.8, reward: 40, image: NAUGHTY_LIST_ROOT + 'Electratters.png', category: 'other' },
+  'Pyramid_Pyce': { name: 'enemy_Pyramid_Pyce_name', desc: 'enemy_Pyramid_Pyce_desc', health: 2000, speed: 0.6, reward: 700, image: NAUGHTY_LIST_ROOT + 'Pyramid Pyce (RW).png', enemyClass: 'tank', pyramidEraser: true, category: 'other' },
+  'Pytter': { name: 'enemy_Pytter_name', desc: 'enemy_Pytter_desc', health: 800, speed: 1.0, reward: 250, image: NAUGHTY_LIST_ROOT + 'Pytter.png', category: 'other' }
+});
+
+// Skin Gingerbread de la familia Granate: se desbloquea con el hito 13 (la torre Granate).
+// Evoluciones numeradas en su carpeta: EVO1 = Obsidian, EVO2 = Lava, EVO3 = Volcano.
+SKINS_DATA.Granate = [
+  { id: 'gingerbread_set', name: 'skin_gingerbread_name', desc: 'skin_gingerbread_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_granate',
+    skins: {
+      'Obsidian_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png',
+      'Lava_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerhouseGlob_EVO2.png',
+      'Volcano_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/BurntGingerGlob_EVO3.png'
+    } }
+];
+
+// Rewamp Blanco (familia Blanca) y Rosa (familia Rosa): contrato 3, luego tienda de Frosty.
+SKINS_DATA.White.push({
+  id: 'rewamp_white_set', name: 'skin_rewamp_white_name', desc: 'skin_rewamp_white_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: {
+    'Balloon_Glob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Blanco/') + 'WhiteRewampEVO1.png',
+    'Heliglob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Blanco/') + 'WhiteRewampEVO2.png',
+    'Alien_Glob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Blanco/') + 'WhiteRewampEVO3.png'
+  }
+});
+SKINS_DATA.Pink.push({
+  id: 'rewamp_pink_set', name: 'skin_rewamp_pink_name', desc: 'skin_rewamp_pink_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: {
+    'Streamer_Glob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Rosa/') + 'PinkRewampEVO1.png',
+    'Gamer_Glob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Rosa/') + 'PinkRewampEVO2.png',
+    'Youtuber_Glob': NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Rewamps/Rosa/') + 'PinkRewampEVO3.png'
+  }
+});
+
+// Present Glob Set: cuatro skins de una sola evolución, una por familia (negra, azul, roja y amarilla).
+const PRESENT_ROOT = NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Present set (verde)/');
+SKINS_DATA.Comet_Glob.push({ id: 'present_black_set', name: 'skin_present_black_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: { 'Comet_Glob': PRESENT_ROOT + 'BlacksentKirbGlobEVO1.png' } });
+SKINS_DATA.Soap_Glob.push({ id: 'present_blue_set', name: 'skin_present_blue_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: { 'Soap_Glob': PRESENT_ROOT + 'BluesentPyceGlobEVO1.png' } });
+SKINS_DATA.Red_Glob.push({ id: 'present_red_set', name: 'skin_present_red_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: { 'Red_Glob': PRESENT_ROOT + 'RedsentGlobEVO1.png' } });
+SKINS_DATA.Ducky_Glob.push({ id: 'present_yellow_set', name: 'skin_present_yellow_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: { 'Ducky_Glob': PRESENT_ROOT + 'YellowsentCoalGlobEVO1.png' } });
