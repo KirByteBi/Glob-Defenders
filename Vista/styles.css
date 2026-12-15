@@ -7852,16 +7852,46 @@ body.placing-tower .tower-spot {
 .profile-border-swatch.estelar,
 .profile-placeholder-sample.estelar,
 .multiplayer-profile-badge.estelar {
+    position: relative;
+    overflow: visible;
     border-color: transparent;
     outline: none;
-    background: radial-gradient(circle at 50% 42%, #fff6c0 0%, #ffd84a 45%, #f0a81e 100%);
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    box-shadow: 0 0 14px rgba(255, 216, 74, 0.6);
-    animation: profile-estelar-glow 2.6s ease-in-out infinite;
+    background: transparent;
+    box-shadow: none;
 }
-@keyframes profile-estelar-glow {
-    0%, 100% { box-shadow: 0 0 12px rgba(255, 216, 74, 0.5); }
-    50%      { box-shadow: 0 0 22px rgba(255, 244, 176, 0.9); }
+
+/* Capa exterior: la estrella amarilla. */
+.profile-avatar-frame.estelar::before,
+.profile-border-swatch.estelar::before,
+.profile-placeholder-sample.estelar::before,
+.multiplayer-profile-badge.estelar::before {
+    content: '';
+    position: absolute;
+    inset: -14px;
+    z-index: -2;
+    pointer-events: none;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    background: radial-gradient(circle at 50% 42%, #fff6c0 0%, #ffd84a 45%, #f0a81e 100%);
+    animation: profile-estelar-shine 2.6s ease-in-out infinite;
+}
+
+/* Capa interior: una estrella más pequeña del color de fondo, que deja solo el aro. */
+.profile-avatar-frame.estelar::after,
+.profile-border-swatch.estelar::after,
+.profile-placeholder-sample.estelar::after,
+.multiplayer-profile-badge.estelar::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    background: var(--profile-border-end, #202833);
+}
+
+@keyframes profile-estelar-shine {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 216, 74, 0.5)); }
+    50%      { filter: drop-shadow(0 0 10px rgba(255, 244, 176, 0.9)); }
 }
 
 /* --- Espacial (Star Jump): aro lila con fondo negro, estrellitas y planetas
@@ -9663,4 +9693,125 @@ body.tablet-landscape #game-ui {
     right: 76px;
     justify-content: flex-start;
     flex-wrap: wrap;
+}
+
+/* Ventana de recompensas (códigos y victorias de mapa). */
+.reward-modal-content {
+    width: min(640px, 94vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    text-align: center;
+}
+
+.reward-modal-subtitle {
+    color: #c5d4e4;
+    margin: 4px 0 12px;
+}
+
+.reward-modal-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin: 12px 0 16px;
+}
+
+.reward-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 216, 74, 0.35);
+}
+
+.reward-item-visual {
+    width: 100px;
+    height: 100px;
+    display: grid;
+    place-items: center;
+}
+
+.reward-item-visual img {
+    max-width: 100px;
+    max-height: 100px;
+    object-fit: contain;
+}
+
+.reward-item-label {
+    font-weight: 700;
+}
+
+/* Vista previa de borde en la ventana de recompensas. */
+.reward-border-preview {
+    display: block;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 5px solid var(--profile-border-start, #8796a5);
+    outline: 3px solid var(--profile-border-end, #202833);
+    outline-offset: 2px;
+    background: var(--profile-border-end, #202833);
+}
+
+/* Año Nuevo: borde blanco y amarillo con petardos y confeti (no se recorta). */
+.profile-avatar-frame.ny-fireworks,
+.profile-border-swatch.ny-fireworks,
+.reward-border-preview.ny-fireworks {
+    position: relative;
+    overflow: visible;
+    border-color: #ffffff;
+    outline-color: #ffd84a;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.85), 0 0 20px rgba(255, 216, 74, 0.75);
+}
+
+.profile-avatar-frame.ny-fireworks::before,
+.profile-border-swatch.ny-fireworks::before,
+.reward-border-preview.ny-fireworks::before {
+    content: '🎉 · 🧨 · 🎊 · 🧨';
+    position: absolute;
+    inset: -18px;
+    display: grid;
+    place-items: center;
+    z-index: -1;
+    border-radius: 50%;
+    font-size: 0.55rem;
+    letter-spacing: 3px;
+    text-shadow: 0 0 6px #ffd84a;
+    pointer-events: none;
+}
+
+/* Año Nuevo 27: borde cian con un 27 grande (no se recorta). */
+.profile-avatar-frame.ny-cyan27,
+.profile-border-swatch.ny-cyan27,
+.reward-border-preview.ny-cyan27 {
+    position: relative;
+    overflow: visible;
+    border-color: #00e5ff;
+    outline-color: #0b2a4a;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.85), 0 0 24px rgba(0, 229, 255, 0.5);
+}
+
+.profile-avatar-frame.ny-cyan27::after,
+.profile-border-swatch.ny-cyan27::after,
+.reward-border-preview.ny-cyan27::after {
+    content: '27';
+    position: absolute;
+    right: -10px;
+    bottom: -10px;
+    z-index: 2;
+    color: #00e5ff;
+    font-weight: 900;
+    font-size: 1.6rem;
+    line-height: 1;
+    -webkit-text-stroke: 2px #0b2a4a;
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.9);
+    pointer-events: none;
+}
+
+/* Borde estelar: el aro amarillo se salía del marco y se cortaba en el perfil. */
+.profile-avatar-frame.estelar,
+.profile-border-swatch.estelar {
+    overflow: visible;
 }

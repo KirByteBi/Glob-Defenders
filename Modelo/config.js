@@ -1743,7 +1743,8 @@ SKINS_DATA.Granate = [
 // Se desbloquea con un código especial de Año Nuevo (pendiente de implementar).
 // Evoluciones: SKEVO1 = Obsidian, SKEVO2 = Lava, SKEVO3 = Volcano.
 SKINS_DATA.Granate.push({
-  id: 'castle_set', name: 'skin_castle_name', desc: 'skin_castle_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_castle',
+  // Se consigue con el código NEW-GLOBY-YEAR27 (31/12 a finales de enero). Después se compra por 470 PyCoins + 370 DuckPass.
+  id: 'castle_set', name: 'skin_castle_name', desc: 'skin_castle_desc', cost: 470, duckpass_cost: 370, type: 'pycoin', isSpecial: true, unlockCondition: 'naughty_castle', postEventBuyable: true,
   skins: {
     'Obsidian_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/RockTurretGlob_SKEVO1.png',
     'Lava_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/TowerGlob_SKEVO2.png',
