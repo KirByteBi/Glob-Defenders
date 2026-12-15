@@ -7847,12 +7847,15 @@ body.placing-tower .tower-spot {
 }
 
 /* --- Estelar (Star Jump): el aro es una ESTRELLA amarilla en vez de círculo.
-   Se recorta con clip-path y brilla suavemente. --- */
+   isolation: isolate crea un contexto de apilamiento propio: sin él, la estrella
+   (z-index negativo) quedaba detrás del fondo del botón y solo se veía al pasar
+   el ratón (el transform del hover creaba ese contexto). --- */
 .profile-avatar-frame.estelar,
 .profile-border-swatch.estelar,
 .profile-placeholder-sample.estelar,
 .multiplayer-profile-badge.estelar {
     position: relative;
+    isolation: isolate;
     overflow: visible;
     border-color: transparent;
     outline: none;
@@ -7860,33 +7863,27 @@ body.placing-tower .tower-spot {
     box-shadow: none;
 }
 
-/* Capa exterior: la estrella amarilla. */
+/* Aro en forma de estrella: un SVG solo con trazo, hueco por dentro, así no
+   depende del color del fondo. Las puntas interiores quedan fuera del avatar. */
 .profile-avatar-frame.estelar::before,
 .profile-border-swatch.estelar::before,
 .profile-placeholder-sample.estelar::before,
 .multiplayer-profile-badge.estelar::before {
     content: '';
     position: absolute;
-    inset: -14px;
-    z-index: -2;
+    inset: -26%;
+    z-index: -1;
     pointer-events: none;
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    background: radial-gradient(circle at 50% 42%, #fff6c0 0%, #ffd84a 45%, #f0a81e 100%);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 106 106'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6c0'/%3E%3Cstop offset='.5' stop-color='%23ffd84a'/%3E%3Cstop offset='1' stop-color='%23f0a81e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='50,1 70.57,21.68 96.6,34.86 83.29,60.82 78.8,89.64 50,85 21.2,89.64 16.71,60.82 3.4,34.86 29.43,21.68' fill='none' stroke='url(%23g)' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
     animation: profile-estelar-shine 2.6s ease-in-out infinite;
 }
 
-/* Capa interior: una estrella más pequeña del color de fondo, que deja solo el aro. */
+/* Ya no hace falta la estrella "tapadera" del color de fondo. */
 .profile-avatar-frame.estelar::after,
 .profile-border-swatch.estelar::after,
 .profile-placeholder-sample.estelar::after,
 .multiplayer-profile-badge.estelar::after {
-    content: '';
-    position: absolute;
-    inset: -7px;
-    z-index: -1;
-    pointer-events: none;
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    background: var(--profile-border-end, #202833);
+    content: none;
 }
 
 @keyframes profile-estelar-shine {
