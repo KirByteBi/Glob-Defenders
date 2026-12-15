@@ -1667,9 +1667,9 @@ const NAUGHTY_EFFECTS = {
 SKINS_DATA.ISt = [
   { id: 'candycane_set', name: 'skin_candycane_name', desc: 'skin_candycane_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_isst',
     skins: {
-      'ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/CandyCaneGlob_SKEVO1.png',
-      'Thundervolt_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/ChristmasCaneGlob_SKEVO2.png',
-      'Corecharger_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/DecoratedCaneGlob_SKEVO3.png'
+      'ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/CandycaneGlob_SKEVO1.png',
+      'Thundervolt_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/DecoratedcaneGlob_SKEVO2.png',
+      'Corecharger_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/ChristmascaneGlob_SKEVO3.png'
     } }
 ];
 SKINS_DATA.Grey.push(
@@ -1738,6 +1738,18 @@ SKINS_DATA.Granate = [
       'Volcano_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/BurntGingerGlob_EVO3.png'
     } }
 ];
+
+// Castle Set: skin de la familia Granate, sin efectos propios (los mismos que la familia base).
+// Se desbloquea con un código especial de Año Nuevo (pendiente de implementar).
+// Evoluciones: SKEVO1 = Obsidian, SKEVO2 = Lava, SKEVO3 = Volcano.
+SKINS_DATA.Granate.push({
+  id: 'castle_set', name: 'skin_castle_name', desc: 'skin_castle_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_castle',
+  skins: {
+    'Obsidian_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/RockTurretGlob_SKEVO1.png',
+    'Lava_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/TowerGlob_SKEVO2.png',
+    'Volcano_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/DuoCastleGlob_SKEVO3.png'
+  }
+});
 
 // Rewamp Blanco (familia Blanca) y Rosa (familia Rosa): contrato 3, luego tienda de Frosty.
 SKINS_DATA.White.push({

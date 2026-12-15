@@ -20612,3 +20612,9 @@ function isMobileOrTouchDevice() {
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return true;
   return navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
 }
+
+// Los contratos avanzan (progreso, spawns y mecánicas) en temporada. Fuera de temporada
+// solo para el owner/DEVBUILD y el modo debug, para poder probarlos.
+function isNaughtyListRunnable(date = new Date()) {
+  return isNaughtyListActive(date) || gameState.debugState === 'unlocked' || isOwnerDebugUser();
+}

@@ -82,7 +82,7 @@ function clearContractProps() {
 
 // ----- Ballsnow: a veces un enemigo de su mapa se convierte en un Ballsnow aún no abatido.
 function maybeContractEnemySwap(type, boss) {
-  if (boss || !isNaughtyListActive() || isSandboxMode() || gameState.mode === 'tutorial') return type;
+  if (boss || !isNaughtyListEnabled() || isSandboxMode() || gameState.mode === 'tutorial') return type;
   const map = gameState.map || 'gelatin_lake';
   // Elfster: aparece al azar en Gelatin Lake (minijefe muy resistente).
   if (map === 'gelatin_lake' && !contractDone('elfster') && Math.random() < 0.03) return 'Elfster';
@@ -184,7 +184,7 @@ function clickSantaGift(gift) {
 
 // ----- Llamado al empezar cada oleada: spawns de enemigos y props del mapa.
 function applyContractSpawns(spawnList, mode, mapKey) {
-  if (!gameState.naughtyList || !isNaughtyListActive() || isSandboxMode()) return;
+  if (!gameState.naughtyList || !isNaughtyListEnabled() || isSandboxMode()) return;
   const wave = gameState.wave || 1;
 
   if (!gameState.contractProps || gameState.contractPropsMap !== mapKey) {
@@ -263,7 +263,7 @@ function applyContractSpawns(spawnList, mode, mapKey) {
 
 // ----- Frame: velas, antorchas, piedras, regalos y contador de tutorial.
 function updateContractProps(dt) {
-  if (!gameState.naughtyList || !isNaughtyListActive() || isSandboxMode()) return;
+  if (!gameState.naughtyList || !isNaughtyListEnabled() || isSandboxMode()) return;
   if (gameState.hyperElectricTimer > 0) gameState.hyperElectricTimer -= dt;
 
   // Pytter: si se vacía el tablero del tutorial tres veces, Pytter aparece al final.
@@ -271,6 +271,7 @@ function updateContractProps(dt) {
     const count = gameState.towers.length;
     if ((gameState.prevTutorialTowerCount || 0) > 0 && count === 0) {
       gameState.tutorialSabotage = (gameState.tutorialSabotage || 0) + 1;
+      bombotClearTutorialWave();
       if (gameState.tutorialSabotage >= 3 && !gameState.pytterNext && !contractDone('pytter')) {
         gameState.pytterNext = true;
         showMessage(contractText('🦦 Pytter ha salido del agua...', '🦦 Pytter came out of the water...'), 'warning');
@@ -382,6 +383,27 @@ function onContractWaveCleared() {
 
 // Insulto en el chat (filtro ofensivo): fuerza la aparición de Handspark.
 function markHandsparkInsult() {
-  if (!isNaughtyListActive() || contractDone('handspark')) return;
+  if (!isNaughtyListEnabled() || contractDone('handspark')) return;
   gameState.handsparkNext = true;
+}
+
+// La Lista de Indeseables está activa en la navidad, o siempre para el owner/DEVBUILD y en
+// modo debug, para poder probar los disparadores (Pytter, Handspark, velas...) fuera de fecha.
+function isNaughtyListEnabled() {
+  return isNaughtyListActive() || gameState.debugState === 'unlocked' || isOwnerDebugUser();
+}
+
+// Tutorial: al vaciar el tablero, Bombot frena la oleada y tira una bomba a cada enemigo,
+// así borrar los globs no te hace perder la partida de práctica.
+function bombotClearTutorialWave() {
+  const enemies = gameState.enemies || [];
+  const queued = gameState.waveSpawnQueue || [];
+  if (!enemies.length && !queued.length) return;
+  gameState.waveSpawnQueue = [];
+  gameState.waveSpawnIndex = 0;
+  enemies.forEach(enemy => {
+    spawnInstantBlast(enemy.x, enemy.y, NAUGHTY_EFFECTS.ist_explosion_1.file, 130);
+    enemy.health = 0;
+  });
+  showMessage(contractText('💣 Bombot ha detenido la oleada.', '💣 Bombot stopped the wave.'), 'warning');
 }
