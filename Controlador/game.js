@@ -20646,18 +20646,8 @@ async function refreshSgmLevels() {
       return;
     }
     const items = document.createElement('ul');
-    items.className = 'sgm-favorites-items';
-    levels.forEach(level => {
-      const item = document.createElement('li');
-      const name = document.createElement('span');
-      name.textContent = level.name || (es ? 'Nivel sin nombre' : 'Untitled level');
-      const stats = document.createElement('small');
-      stats.textContent = es
-        ? ` · ${Number(level.plays) || 0} partidas · ${Number(level.likes) || 0} me gusta`
-        : ` · ${Number(level.plays) || 0} plays · ${Number(level.likes) || 0} likes`;
-      item.append(name, stats);
-      items.appendChild(item);
-    });
+    items.className = 'sgm-community-items';
+    levels.forEach(level => items.appendChild(buildSgmLevelCard(level, es)));
     list.replaceChildren(items);
   } catch (error) {
     console.warn('No se pudieron cargar los niveles de SGM:', error);
@@ -20676,6 +20666,33 @@ const SGM_THEME_BACKGROUNDS = {
 function getSgmThemeBackground(theme) {
   const path = SGM_THEME_BACKGROUNDS[theme];
   return path ? `${SGM_GAME_URL}${path}` : encodeURI(IMAGE_PATHS.Omnipresent_Glob);
+}
+
+// Tarjeta de un nivel de SGM (propio o de la comunidad): fondo del tema, nombre, autor,
+// estadísticas y enlace para jugar. Todo el texto se pone con textContent.
+function buildSgmLevelCard(level, es) {
+  const item = document.createElement('li');
+  item.className = 'sgm-community-card';
+  item.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.75)), url("${getSgmThemeBackground(level.theme)}")`;
+
+  const title = document.createElement('strong');
+  title.textContent = level.name || (es ? 'Nivel sin nombre' : 'Untitled level');
+  const author = document.createElement('span');
+  author.textContent = level.author ? `${es ? 'por' : 'by'} ${level.author}` : '';
+  const stats = document.createElement('small');
+  stats.textContent = es
+    ? `${Number(level.plays) || 0} partidas · ${Number(level.likes) || 0} me gusta`
+    : `${Number(level.plays) || 0} plays · ${Number(level.likes) || 0} likes`;
+
+  const play = document.createElement('a');
+  play.className = 'sgm-community-play';
+  play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(level.id)}`;
+  play.target = '_blank';
+  play.rel = 'noopener';
+  play.textContent = es ? 'Jugar' : 'Play';
+
+  item.append(title, author, stats, play);
+  return item;
 }
 
 // Lista de niveles públicos de la comunidad (RPC gld_list_public_sgm_levels,
@@ -20702,30 +20719,7 @@ async function refreshSgmCommunityLevels() {
     }
     const items = document.createElement('ul');
     items.className = 'sgm-community-items';
-    levels.forEach(level => {
-      const item = document.createElement('li');
-      item.className = 'sgm-community-card';
-      item.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.75)), url("${getSgmThemeBackground(level.theme)}")`;
-
-      const title = document.createElement('strong');
-      title.textContent = level.name || (es ? 'Nivel sin nombre' : 'Untitled level');
-      const author = document.createElement('span');
-      author.textContent = level.author ? `${es ? 'por' : 'by'} ${level.author}` : '';
-      const stats = document.createElement('small');
-      stats.textContent = es
-        ? `${Number(level.plays) || 0} partidas · ${Number(level.likes) || 0} me gusta`
-        : `${Number(level.plays) || 0} plays · ${Number(level.likes) || 0} likes`;
-
-      const play = document.createElement('a');
-      play.className = 'sgm-community-play';
-      play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(level.id)}`;
-      play.target = '_blank';
-      play.rel = 'noopener';
-      play.textContent = es ? 'Jugar' : 'Play';
-
-      item.append(title, author, stats, play);
-      items.appendChild(item);
-    });
+    levels.forEach(level => items.appendChild(buildSgmLevelCard(level, es)));
     list.replaceChildren(items);
   } catch (error) {
     console.warn('No se pudieron cargar los niveles de la comunidad de SGM:', error);

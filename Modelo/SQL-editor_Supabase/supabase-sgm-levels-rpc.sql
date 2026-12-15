@@ -20,6 +20,7 @@ as $$
         'likes', coalesce(l.likes, 0),
         'clears', coalesce(l.clears, 0),
         'favorite', coalesce(l.favorite, false),
+        'theme', (l.data::jsonb ->> 'theme'),
         'published_at', l.published_at
       )
       order by l.published_at desc nulls last
