@@ -20614,6 +20614,8 @@ function getSgmFavoritesSectionMarkup() {
       <div id="sgm-levels-list" class="sgm-favorites-list" aria-live="polite"></div>
       <h4>${es ? 'Favoritos' : 'Favorites'}</h4>
       <div id="sgm-favorites-list" class="sgm-favorites-list" aria-live="polite"></div>
+      <h4>${es ? 'Niveles de la comunidad' : 'Community levels'}</h4>
+      <div id="sgm-community-list" class="sgm-community-list" aria-live="polite"></div>
       <a class="sgm-favorites-play" href="${SGM_GAME_URL}" target="_blank" rel="noopener">${es ? '🎮 Jugar a Super Glob Maker' : '🎮 Play Super Glob Maker'}</a>
     </section>`;
 }
@@ -20663,10 +20665,79 @@ async function refreshSgmLevels() {
   }
 }
 
+// Fondo de cada tarjeta según el tema del nivel. Si el tema no tiene miniatura en SGM,
+// se usa Omnipresent Glob (IMAGE_PATHS.Omnipresent_Glob).
+const SGM_THEME_BACKGROUNDS = {
+  city: 'miniaturas/play_city.png',
+  factory: 'miniaturas/play_factory_c.png',
+  lake: 'miniaturas/play_lake.png',
+};
+
+function getSgmThemeBackground(theme) {
+  const path = SGM_THEME_BACKGROUNDS[theme];
+  return path ? `${SGM_GAME_URL}${path}` : encodeURI(IMAGE_PATHS.Omnipresent_Glob);
+}
+
+// Lista de niveles públicos de la comunidad (RPC gld_list_public_sgm_levels,
+// supabase-sgm-public-levels-rpc.sql). No requiere sesión. Los nombres y autores se pintan
+// como texto (textContent), y el enlace se construye con el id del nivel ya codificado.
+async function refreshSgmCommunityLevels() {
+  const list = document.getElementById('sgm-community-list');
+  if (!list) return;
+  const es = currentLanguage !== 'en';
+  const setNote = text => {
+    const note = document.createElement('p');
+    note.className = 'sgm-favorites-note';
+    note.textContent = text;
+    list.replaceChildren(note);
+  };
+  setNote(es ? 'Cargando niveles...' : 'Loading levels...');
+  try {
+    const { data, error } = await getSupabaseClient().rpc('gld_list_public_sgm_levels', { p_limit: 30 });
+    if (error) throw error;
+    const levels = Array.isArray(data) ? data : [];
+    if (!levels.length) {
+      setNote(es ? 'Todavía no hay niveles públicos en Super Glob Maker.' : 'There are no public levels in Super Glob Maker yet.');
+      return;
+    }
+    const items = document.createElement('ul');
+    items.className = 'sgm-community-items';
+    levels.forEach(level => {
+      const item = document.createElement('li');
+      item.className = 'sgm-community-card';
+      item.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.75)), url("${getSgmThemeBackground(level.theme)}")`;
+
+      const title = document.createElement('strong');
+      title.textContent = level.name || (es ? 'Nivel sin nombre' : 'Untitled level');
+      const author = document.createElement('span');
+      author.textContent = level.author ? `${es ? 'por' : 'by'} ${level.author}` : '';
+      const stats = document.createElement('small');
+      stats.textContent = es
+        ? `${Number(level.plays) || 0} partidas · ${Number(level.likes) || 0} me gusta`
+        : `${Number(level.plays) || 0} plays · ${Number(level.likes) || 0} likes`;
+
+      const play = document.createElement('a');
+      play.className = 'sgm-community-play';
+      play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(level.id)}`;
+      play.target = '_blank';
+      play.rel = 'noopener';
+      play.textContent = es ? 'Jugar' : 'Play';
+
+      item.append(title, author, stats, play);
+      items.appendChild(item);
+    });
+    list.replaceChildren(items);
+  } catch (error) {
+    console.warn('No se pudieron cargar los niveles de la comunidad de SGM:', error);
+    setNote(es ? 'No se pudieron cargar los niveles de la comunidad. Inténtalo de nuevo más tarde.' : 'Community levels could not be loaded. Try again later.');
+  }
+}
+
 // Rellena la lista de favoritos del perfil. El nombre del nivel lo escribe el usuario,
 // por eso se pinta como texto (textContent), nunca como HTML.
 async function refreshSgmFavorites() {
   refreshSgmLevels();
+  refreshSgmCommunityLevels();
   const list = document.getElementById('sgm-favorites-list');
   if (!list) return;
   const es = currentLanguage !== 'en';

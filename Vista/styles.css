@@ -9661,6 +9661,51 @@ body.sandbox-mode #auto-wave {
     outline-offset: 3px;
 }
 
+/* Niveles de la comunidad: tarjetas con el fondo del tema del nivel. */
+.sgm-community-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.sgm-community-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 120px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(143, 208, 255, 0.35);
+    background-color: #0b1220;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+
+.sgm-community-card small {
+    color: #d7e6f5;
+}
+
+.sgm-community-play {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: linear-gradient(100deg, #147db7, #16854f);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.sgm-community-play:focus-visible {
+    outline: 3px solid #ffd84a;
+    outline-offset: 3px;
+}
+
 /* Lista de Indeseables en modo azul: la línea de hitos y su texto deben leerse sobre fondo oscuro. */
 .encyclopedia-content.naughty-mode .naughty-bottom {
     background: rgba(14, 58, 40, 0.96);
