@@ -20609,15 +20609,64 @@ function getSgmFavoritesSectionMarkup() {
   const es = currentLanguage !== 'en';
   return `
     <section class="sgm-favorites" aria-labelledby="sgm-favorites-title">
-      <h3 id="sgm-favorites-title">${es ? 'Favoritos de Super Glob Maker' : 'Super Glob Maker favorites'}</h3>
+      <h3 id="sgm-favorites-title">Super Glob Maker</h3>
+      <h4>${es ? 'Mis niveles publicados' : 'My published levels'}</h4>
+      <div id="sgm-levels-list" class="sgm-favorites-list" aria-live="polite"></div>
+      <h4>${es ? 'Favoritos' : 'Favorites'}</h4>
       <div id="sgm-favorites-list" class="sgm-favorites-list" aria-live="polite"></div>
       <a class="sgm-favorites-play" href="${SGM_GAME_URL}" target="_blank" rel="noopener">${es ? '🎮 Jugar a Super Glob Maker' : '🎮 Play Super Glob Maker'}</a>
     </section>`;
 }
 
+// Rellena la lista de niveles publicados del perfil mediante la RPC gld_list_my_sgm_levels
+// (supabase-sgm-levels-rpc.sql). Los nombres se pintan como texto (textContent), nunca como HTML.
+async function refreshSgmLevels() {
+  const list = document.getElementById('sgm-levels-list');
+  if (!list) return;
+  const es = currentLanguage !== 'en';
+  const setNote = text => {
+    const note = document.createElement('p');
+    note.className = 'sgm-favorites-note';
+    note.textContent = text;
+    list.replaceChildren(note);
+  };
+  if (!activeCloudUserId || isOfflineSession()) {
+    setNote(es ? 'Inicia sesión con una cuenta online para ver tus niveles.' : 'Sign in to an online account to see your levels.');
+    return;
+  }
+  setNote(es ? 'Cargando niveles...' : 'Loading levels...');
+  try {
+    const { data, error } = await getSupabaseClient().rpc('gld_list_my_sgm_levels');
+    if (error) throw error;
+    const levels = Array.isArray(data) ? data : [];
+    if (!levels.length) {
+      setNote(es ? 'Aún no tienes niveles publicados en Super Glob Maker.' : 'You have no published levels in Super Glob Maker yet.');
+      return;
+    }
+    const items = document.createElement('ul');
+    items.className = 'sgm-favorites-items';
+    levels.forEach(level => {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = level.name || (es ? 'Nivel sin nombre' : 'Untitled level');
+      const stats = document.createElement('small');
+      stats.textContent = es
+        ? ` · ${Number(level.plays) || 0} partidas · ${Number(level.likes) || 0} me gusta`
+        : ` · ${Number(level.plays) || 0} plays · ${Number(level.likes) || 0} likes`;
+      item.append(name, stats);
+      items.appendChild(item);
+    });
+    list.replaceChildren(items);
+  } catch (error) {
+    console.warn('No se pudieron cargar los niveles de SGM:', error);
+    setNote(es ? 'No se pudieron cargar tus niveles. Inténtalo de nuevo más tarde.' : 'Your levels could not be loaded. Try again later.');
+  }
+}
+
 // Rellena la lista de favoritos del perfil. El nombre del nivel lo escribe el usuario,
 // por eso se pinta como texto (textContent), nunca como HTML.
 async function refreshSgmFavorites() {
+  refreshSgmLevels();
   const list = document.getElementById('sgm-favorites-list');
   if (!list) return;
   const es = currentLanguage !== 'en';
