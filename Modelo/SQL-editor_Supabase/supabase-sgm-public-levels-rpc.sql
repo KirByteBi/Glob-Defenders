@@ -3,7 +3,11 @@
 -- Solo devuelve filas con is_public = true y NO devuelve el campo "data" (el nivel completo):
 -- del JSON solo se saca el tema, que decide el fondo de la tarjeta.
 
-create or replace function public.gld_list_public_sgm_levels(p_limit int default 30)
+-- Sustituye la versión anterior (solo p_limit). p_user_id, si se indica, filtra por dueño:
+-- así el perfil de otro jugador muestra solo sus niveles públicos.
+drop function if exists public.gld_list_public_sgm_levels(int);
+
+create or replace function public.gld_list_public_sgm_levels(p_limit int default 30, p_user_id uuid default null)
 returns jsonb
 language sql
 stable
@@ -35,10 +39,11 @@ as $$
       l.published_at
     from public.sgm_levels l
     where coalesce(l.is_public, false) = true
+      and (p_user_id is null or l.user_id = p_user_id)
     order by l.published_at desc nulls last
     limit least(greatest(coalesce(p_limit, 30), 1), 100)
   ) x;
 $$;
 
-revoke all on function public.gld_list_public_sgm_levels(int) from public;
-grant execute on function public.gld_list_public_sgm_levels(int) to anon, authenticated;
+revoke all on function public.gld_list_public_sgm_levels(int, uuid) from public;
+grant execute on function public.gld_list_public_sgm_levels(int, uuid) to anon, authenticated;

@@ -1079,6 +1079,8 @@ function getMultiplayerProfile() {
     ? gameState.debugSnapshot
     : gameState;
   return {
+    // user_id de la cuenta online: los demás jugadores lo usan para mostrar tus niveles de SGM.
+    cloudUserId: activeCloudUserId || null,
     equippedTowers: Array.isArray(gameState.equippedTowers) ? [...gameState.equippedTowers] : ['Glob'],
     towerLimits: { ...gameState.towerLimits },
     avatar: gameState.profileAvatar || 'glob:Glob',
@@ -12349,6 +12351,46 @@ function drawViewedMultiplayerProfile() {
   categoryFilter.addEventListener('change', drawAchievements);
   drawAchievements();
   container.append(categoryFilter, achievementList);
+  appendViewedSgmLevels(container, profile.cloudUserId);
+}
+
+// Niveles públicos de SGM de otro jugador (su user_id viene en la presencia de multijugador).
+// Solo se acepta un UUID con formato válido; el resto se ignora.
+function appendViewedSgmLevels(container, userId) {
+  if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) return;
+  const es = currentLanguage !== 'en';
+  const section = document.createElement('section');
+  section.className = 'sgm-favorites';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Super Glob Maker';
+  const subheading = document.createElement('h4');
+  subheading.textContent = es ? 'Niveles publicados' : 'Published levels';
+  const list = document.createElement('div');
+  list.className = 'sgm-favorites-list';
+  const note = document.createElement('p');
+  note.className = 'sgm-favorites-note';
+  note.textContent = es ? 'Cargando niveles...' : 'Loading levels...';
+  list.appendChild(note);
+  section.append(heading, subheading, list);
+  container.appendChild(section);
+
+  getSupabaseClient().rpc('gld_list_public_sgm_levels', { p_limit: 30, p_user_id: userId })
+    .then(({ data, error }) => {
+      if (error) throw error;
+      const levels = Array.isArray(data) ? data : [];
+      if (!levels.length) {
+        note.textContent = es ? 'Este jugador no tiene niveles públicos.' : 'This player has no public levels.';
+        return;
+      }
+      const items = document.createElement('ul');
+      items.className = 'sgm-community-items';
+      levels.forEach(level => items.appendChild(buildSgmLevelCard(level, es)));
+      list.replaceChildren(items);
+    })
+    .catch(error => {
+      console.warn('No se pudieron cargar los niveles SGM del perfil ajeno:', error);
+      note.textContent = es ? 'No se pudieron cargar los niveles de este jugador.' : 'This player\'s levels could not be loaded.';
+    });
 }
 
 window.equipProfileAvatar = function(avatarId) {
