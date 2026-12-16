@@ -3338,10 +3338,22 @@ button.active {
 .almanac-btn.badge-tone-mission { border-color: #56c878; }
 .almanac-btn.badge-tone-key { border-color: #f066ad; }
 
-/* Emblemas de contratos de la Lista de Indeseables: borde rojo. */
-.badge-tone-naughty {
-    border: 1px solid rgba(229, 57, 53, 0.9);
-    background: rgba(183, 28, 28, 0.14);
+/* Emblemas de contratos de la Lista de Indeseables: marco rojo y el icono dentro de un círculo. */
+.badge.badge-tone-naughty {
+    border: 2px solid #e53935 !important;
+    background: linear-gradient(135deg, rgba(183, 28, 28, 0.38), rgba(30, 0, 0, 0.65)) !important;
+    box-shadow: 0 0 10px rgba(229, 57, 53, 0.45);
+}
+
+.badge-tone-naughty .badge-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid #e53935;
+    background: radial-gradient(circle, #3a0d0d, #140404);
 }
 
 .badge-tone-naughty .badge-icon img {
