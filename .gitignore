@@ -41,7 +41,6 @@ Trailer/
 # Herramientas temporales de limpieza de imágenes (puntitos sueltos)
 _imgclean/
 *.bak.png
-# Esquema SQL de favoritos de Super Glob Maker (solo local)
-Modelo/SQL-editor_Supabase/supabase-sgm-favorites-schema.sql
-# Funciones RPC de favoritos de Super Glob Maker (solo local)
-Modelo/SQL-editor_Supabase/supabase-sgm-favorites-rpc.sql
+# Scripts SQL y documentación técnica de Supabase (solo local, no se suben al repo)
+Modelo/SQL-editor_Supabase/*.sql
+Modelo/SQL-editor_Supabase/README.md
