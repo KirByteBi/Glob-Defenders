@@ -176,6 +176,7 @@ function clickSantaGift(gift) {
     .every(color => (state.counters['santa_' + color] || 0) >= CONTRACT_SANTA_TARGETS[color]);
   if (complete) {
     state.completed.push('santa_pyce');
+    unlockBadge('naughty_santa_pyce');
     applyNaughtyListRewards();
     showMessage(contractText('🎅 Santa Pyce vuelve a ser el señor de la Navidad.', '🎅 Santa Pyce is the lord of Christmas again.'), 'success');
   }

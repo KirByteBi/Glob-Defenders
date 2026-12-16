@@ -273,15 +273,15 @@ const BADGES = {
   inf500: { key: 'inf500', icon: '🎖️', unlocked: false, reward: { duckpass: 25, xp: 500 }, category: 'modos' },
   inf999: { key: 'inf999', icon: '🌌', unlocked: false, reward: { duckpass: 50, xp: 1000 }, category: 'modos' },
   corrupt1: { key: 'corrupt1', icon: '👾', unlocked: false, reward: { pycoins: 300, xp: 150 }, category: 'modos' },
-  corrupt2: { key: 'corrupt2', icon: '👾', unlocked: false, reward: { pycoins: 400, xp: 200 }, category: 'modos' },
-  corrupt3: { key: 'corrupt3', icon: '👾', unlocked: false, reward: { pycoins: 500, xp: 250 }, category: 'modos' },
-  corrupt4: { key: 'corrupt4', icon: '👾', unlocked: false, reward: { pycoins: 600, xp: 300 }, category: 'modos' },
-  corrupt5: { key: 'corrupt5', icon: '👾', unlocked: false, reward: { duckpass: 20, xp: 500 }, category: 'modos' },
+  corrupt2: { key: 'corrupt2', icon: '👽', unlocked: false, reward: { pycoins: 400, xp: 200 }, category: 'modos' },
+  corrupt3: { key: 'corrupt3', icon: '🤖', unlocked: false, reward: { pycoins: 500, xp: 250 }, category: 'modos' },
+  corrupt4: { key: 'corrupt4', icon: '🦠', unlocked: false, reward: { pycoins: 600, xp: 300 }, category: 'modos' },
+  corrupt5: { key: 'corrupt5', icon: '🕷️', unlocked: false, reward: { duckpass: 20, xp: 500 }, category: 'modos' },
   mimic1: { key: 'mimic1', icon: '🎁', unlocked: false, reward: { pycoins: 150, xp: 50 }, category: 'misiones' },
-  mimic2: { key: 'mimic2', icon: '🎁', unlocked: false, reward: { pycoins: 300, xp: 100 }, category: 'misiones' },
-  mimic3: { key: 'mimic3', icon: '🎁', unlocked: false, reward: { pycoins: 450, xp: 150 }, category: 'misiones' },
-  mimic4: { key: 'mimic4', icon: '🎁', unlocked: false, reward: { duckpass: 15, xp: 300 }, category: 'misiones' },
-  corruptMimic: { key: 'corruptMimic', icon: '💀', unlocked: false, reward: { pycoins: 1000, xp: 500 }, category: 'misiones' },
+  mimic2: { key: 'mimic2', icon: '📦', unlocked: false, reward: { pycoins: 300, xp: 100 }, category: 'misiones' },
+  mimic3: { key: 'mimic3', icon: '🧧', unlocked: false, reward: { pycoins: 450, xp: 150 }, category: 'misiones' },
+  mimic4: { key: 'mimic4', icon: '🎀', unlocked: false, reward: { duckpass: 15, xp: 300 }, category: 'misiones' },
+  corruptMimic: { key: 'corruptMimic', icon: '☠️', unlocked: false, reward: { pycoins: 1000, xp: 500 }, category: 'misiones' },
   mimicRevenge: { key: 'mimicRevenge', icon: '🔥', unlocked: false, reward: { pycoins: 500, xp: 200 }, category: 'misiones' },
   antiNormal: { key: 'antiNormal', icon: '🌑', unlocked: false, reward: { duckpass: 100, xp: 2000 }, category: 'modos' },
   winFacil: { key: 'winFacil', icon: '🌱', unlocked: false, reward: { pycoins: 50, xp: 50 }, category: 'modos' },
@@ -291,60 +291,60 @@ const BADGES = {
   urba_complet1: { key: 'urba_complet1', icon: '🌆', unlocked: false, reward: { pycoins: 500, duckpass: 300 }, category: 'misiones' },
   winDificil: { key: 'winDificil', icon: '⚔️', unlocked: false, reward: { pycoins: 200, xp: 150 }, category: 'modos' },
   winExtremo: { key: 'winExtremo', icon: '💀', unlocked: false, reward: { pycoins: 500, xp: 500 }, category: 'modos' },
-  winCorrupto: { key: 'winCorrupto', icon: '👾', unlocked: false, reward: { pycoins: 1000, xp: 1000 }, category: 'modos' },
+  winCorrupto: { key: 'winCorrupto', icon: '🧟', unlocked: false, reward: { pycoins: 1000, xp: 1000 }, category: 'modos' },
   gtackFirst: { key: 'gtackFirst', icon: '🎯', unlocked: false, reward: { pycoins: 100, xp: 50 }, category: 'economia' },
   duckgradeFirst: { key: 'duckgradeFirst', icon: '🦆', unlocked: false, reward: { pycoins: 150, xp: 80 }, category: 'economia' },
   supremeAlliance: { key: 'supremeAlliance', icon: '🤝', unlocked: false, reward: { pycoins: 300, xp: 150 }, category: 'interacciones' },
   deepArtillery: { key: 'deepArtillery', icon: '💣', unlocked: false, reward: { pycoins: 400, xp: 200 }, category: 'interacciones' },
-  meleeBlueRed: { key: 'meleeBlueRed', icon: '⚔️', unlocked: false, reward: { pycoins: 400, xp: 200 }, category: 'interacciones' },
+  meleeBlueRed: { key: 'meleeBlueRed', icon: '🗡️', unlocked: false, reward: { pycoins: 400, xp: 200 }, category: 'interacciones' },
   epicEffects: { key: 'epicEffects', icon: '🌈', unlocked: false, reward: { pycoins: 500, xp: 300 }, category: 'interacciones' },
-  letsGoGambling: { key: 'letsGoGambling', icon: '🎰', unlocked: false, reward: { pycoins: 777, xp: 777 }, category: 'economia' },
-  deepSavings: { key: 'deepSavings', icon: '💎', unlocked: false, reward: { pycoins: 500, xp: 250 }, category: 'economia' },
-  maxGlobs: { key: 'maxGlobs', icon: '🌌', unlocked: false, reward: { pycoins: 600, xp: 300 }, category: 'interacciones' },
+  letsGoGambling: { key: 'letsGoGambling', icon: '🎲', unlocked: false, reward: { pycoins: 777, xp: 777 }, category: 'economia' },
+  deepSavings: { key: 'deepSavings', icon: '🪙', unlocked: false, reward: { pycoins: 500, xp: 250 }, category: 'economia' },
+  maxGlobs: { key: 'maxGlobs', icon: '🪐', unlocked: false, reward: { pycoins: 600, xp: 300 }, category: 'interacciones' },
   angelicFortress: { key: 'angelicFortress', icon: '😇', unlocked: false, reward: { pycoins: 500, xp: 250 }, category: 'modos' },
-  titaniumBuilding: { key: 'titaniumBuilding', icon: '🛡️', unlocked: false, reward: { pycoins: 500, xp: 300 }, category: 'modos' },
+  titaniumBuilding: { key: 'titaniumBuilding', icon: '🏗️', unlocked: false, reward: { pycoins: 500, xp: 300 }, category: 'modos' },
   encyclopediaMaster: { key: 'encyclopediaMaster', icon: '📖', unlocked: false, reward: { pycoins: 500, duckpass: 500, xp: 2000 }, category: 'misiones' },
   unmenaced: { key: 'unmenaced', icon: '🌠', unlocked: false, reward: { pycoins: 300, duckpass: 100 }, category: 'misiones', colorGroup: 'collab' },
   block_city: { key: 'block_city', icon: '🧱', unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'mission' },
   old_blox_city: { key: 'old_blox_city', icon: '🏙️', unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'mission' },
-  paracristal_dimension: { key: 'paracristal_dimension', icon: '💎', unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'mission' },
+  paracristal_dimension: { key: 'paracristal_dimension', icon: '🔮', unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'mission' },
   future_voyage: { key: 'future_voyage', icon: '<span class="windland-key-icon">🔑</span>', unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'key' },
   skinllector: { key: 'skinllector', icon: '👗', unlocked: false, reward: { pycoins: 400, duckpass: 200 }, category: 'misiones' },
   crystalizing_break: { key: 'crystalizing_break', icon: '💎', unlocked: false, reward: { pycoins: 200, xp: 500 }, category: 'interacciones', colorGroup: 'collab' },
   extended_marc: { key: 'extended_marc', icon: '🖼️', unlocked: false, reward: { pycoins: 350, duckpass: 150 }, category: 'misiones', colorGroup: 'collab' },
 
   fracstral_victory: { key: 'fracstral_victory', icon: '<img src="Recursos/Interestelar Menace (COLLAB UPD)/Skins/Fracstral Set/Cryscarrier Glob (SK-EVO1).png" width="35" height="35" style="border-radius:6px; object-fit:contain;">', unlocked: false, reward: { pycoins: 500, xp: 500 }, category: 'misiones', colorGroup: 'collab' },
-  chain_reaction: { key: 'chain_reaction', icon: '💥', unlocked: false, reward: { pycoins: 400, duckpass: 200 }, category: 'interacciones' },
+  chain_reaction: { key: 'chain_reaction', icon: '🔗', unlocked: false, reward: { pycoins: 400, duckpass: 200 }, category: 'interacciones' },
   fenced_kaboom: { key: 'fenced_kaboom', icon: '🚧', unlocked: false, reward: { pycoins: 350, duckpass: 150 }, category: 'interacciones' },
-  wall_garden: { key: 'wall_garden', icon: '🧱', unlocked: false, reward: { pycoins: 300, xp: 400 }, category: 'interacciones' },
-  urban_king: { key: 'urban_king', icon: '👑', unlocked: false, reward: { pycoins: 600, duckpass: 400 }, category: 'misiones' },
-  urban_crystals: { key: 'urban_crystals', icon: '💎', unlocked: false, reward: { pycoins: 700, duckpass: 500 }, category: 'misiones', colorGroup: 'collab' },
+  wall_garden: { key: 'wall_garden', icon: '🏰', unlocked: false, reward: { pycoins: 300, xp: 400 }, category: 'interacciones' },
+  urban_king: { key: 'urban_king', icon: '🏯', unlocked: false, reward: { pycoins: 600, duckpass: 400 }, category: 'misiones' },
+  urban_crystals: { key: 'urban_crystals', icon: '💠', unlocked: false, reward: { pycoins: 700, duckpass: 500 }, category: 'misiones', colorGroup: 'collab' },
   dangerous_set: { key: 'dangerous_set', icon: '⚠️', unlocked: false, reward: { pycoins: 800, xp: 1000 }, category: 'interacciones' },
   globiscal_debt: { key: 'globiscal_debt', icon: '💸', unlocked: false, reward: { pycoins: 1000, xp: 1000 }, category: 'economia' },
   across_time: { key: 'across_time', icon: `<img class="across-time-badge-mark" src="${IMAGE_PATHS.Across_Time_Trophy}" alt="Across the Time">`, unlocked: false, reward: { xp: 0 }, category: 'misiones', colorGroup: 'mission' },
 
   // Sunlight Seaside difficulty badges
-  sunlight_facil: { key: 'sunlight_facil', icon: '🌱', unlocked: false, reward: { pycoins: 150, xp: 100 }, category: 'modos' },
+  sunlight_facil: { key: 'sunlight_facil', icon: '🍃', unlocked: false, reward: { pycoins: 150, xp: 100 }, category: 'modos' },
   sunlight_normal: { key: 'sunlight_normal', icon: '🌊', unlocked: false, reward: { pycoins: 300, xp: 200 }, category: 'modos' },
-  sunlight_dificil: { key: 'sunlight_dificil', icon: '🔥', unlocked: false, reward: { pycoins: 500, xp: 400 }, category: 'modos' },
-  sunlight_extremo: { key: 'sunlight_extremo', icon: '💀', unlocked: false, reward: { pycoins: 800, xp: 700 }, category: 'modos' },
-  sunlight_anti_normal: { key: 'sunlight_anti_normal', icon: '🌑', unlocked: false, reward: { duckpass: 50, xp: 1500 }, category: 'modos' },
+  sunlight_dificil: { key: 'sunlight_dificil', icon: '🌇', unlocked: false, reward: { pycoins: 500, xp: 400 }, category: 'modos' },
+  sunlight_extremo: { key: 'sunlight_extremo', icon: '🌋', unlocked: false, reward: { pycoins: 800, xp: 700 }, category: 'modos' },
+  sunlight_anti_normal: { key: 'sunlight_anti_normal', icon: '🌒', unlocked: false, reward: { duckpass: 50, xp: 1500 }, category: 'modos' },
 
   // Spooktacular Ruins (Aridez Escalofriante): un emblema por modo
   spooktacular_facil: { key: 'spooktacular_facil', icon: '🕯️', unlocked: false, reward: { pycoins: 150, xp: 100 }, category: 'modos' },
   spooktacular_normal: { key: 'spooktacular_normal', icon: '🎃', unlocked: false, reward: { pycoins: 300, xp: 200 }, category: 'modos' },
   spooktacular_dificil: { key: 'spooktacular_dificil', icon: '🦇', unlocked: false, reward: { pycoins: 500, xp: 400 }, category: 'modos' },
-  spooktacular_extremo: { key: 'spooktacular_extremo', icon: '💀', unlocked: false, reward: { pycoins: 800, xp: 700 }, category: 'modos' },
+  spooktacular_extremo: { key: 'spooktacular_extremo', icon: '🪦', unlocked: false, reward: { pycoins: 800, xp: 700 }, category: 'modos' },
   spooktacular_corrupto: { key: 'spooktacular_corrupto', icon: '🧙', unlocked: false, reward: { pycoins: 1000, xp: 1000 }, category: 'modos' },
   spooktacular_anti_normal: { key: 'spooktacular_anti_normal', icon: '⚰️', unlocked: false, reward: { duckpass: 50, xp: 1500 }, category: 'modos' },
 
   // Frosty Christmas: un emblema por modo
   frosty_facil: { key: 'frosty_facil', icon: '❄️', unlocked: false, reward: { pycoins: 150, xp: 100 }, category: 'modos' },
   frosty_normal: { key: 'frosty_normal', icon: '⛄', unlocked: false, reward: { pycoins: 300, xp: 200 }, category: 'modos' },
-  frosty_dificil: { key: 'frosty_dificil', icon: '🎁', unlocked: false, reward: { pycoins: 500, xp: 400 }, category: 'modos' },
+  frosty_dificil: { key: 'frosty_dificil', icon: '🛍️', unlocked: false, reward: { pycoins: 500, xp: 400 }, category: 'modos' },
   frosty_extremo: { key: 'frosty_extremo', icon: '🌨️', unlocked: false, reward: { pycoins: 800, xp: 700 }, category: 'modos' },
   frosty_corrupto: { key: 'frosty_corrupto', icon: '👻', unlocked: false, reward: { pycoins: 1000, xp: 1000 }, category: 'modos' },
-  frosty_anti_normal: { key: 'frosty_anti_normal', icon: '🌑', unlocked: false, reward: { duckpass: 50, xp: 1500 }, category: 'modos' },
+  frosty_anti_normal: { key: 'frosty_anti_normal', icon: '🌚', unlocked: false, reward: { duckpass: 50, xp: 1500 }, category: 'modos' },
   // Colaboración con Star Jump: se concede al vincular la cuenta desde Star Jump
   starJumpCollab: { key: 'starJumpCollab', icon: '⭐', unlocked: false, reward: { pycoins: 500, duckpass: 50, xp: 300 }, category: 'interacciones' }
 };
@@ -1709,6 +1709,20 @@ const NAUGHTY_CONTRACT_GOALS = {
 NAUGHTY_LIST_CONTRACTS.forEach(contract => {
   const override = NAUGHTY_CONTRACT_GOALS[contract.id];
   if (override) Object.assign(contract, override, { status: 'ready', pendingReason: '' });
+});
+
+// Emblemas de contratos: uno por contrato, con el dibujo del enemigo y borde rojo.
+// Solo aparecen en la lista cuando el contrato está completado (hiddenUntilUnlocked).
+NAUGHTY_LIST_CONTRACTS.forEach(contract => {
+  BADGES['naughty_' + contract.id] = {
+    key: 'naughty_' + contract.id,
+    icon: `<img class="naughty-badge-mark" src="${encodeURI(contract.image)}" alt="">`,
+    unlocked: false,
+    reward: {},
+    category: 'misiones',
+    colorGroup: 'naughty',
+    hiddenUntilUnlocked: true
+  };
 });
 
 // Enemigos de los contratos (Ballsnow, Elfster, House, OctoPyce, Pycestar, Handspark...).

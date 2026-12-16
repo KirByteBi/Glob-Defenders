@@ -8306,6 +8306,7 @@ function drawBadges() {
   
   const grouped = {};
   Object.values(BADGES).forEach(b => {
+    if (b.hiddenUntilUnlocked && !b.unlocked) return;
     const cat = b.category || 'otros';
     if (!grouped[cat]) grouped[cat] = [];
     grouped[cat].push(b);
@@ -8564,6 +8565,7 @@ function recordNaughtyListEvent(eventType, payload = {}) {
     changed = true;
     if (state.counters[contract.id] >= goal.target) {
       state.completed.push(contract.id);
+      unlockBadge('naughty_' + contract.id);
       showMessage(
         (currentLanguage === 'en' ? 'Naughty List contract completed: ' : 'Contrato de la Lista completado: ') +
         getNaughtyListText(contract.name),
@@ -9026,6 +9028,7 @@ function switchEncyclopediaTab(tab) {
     renderFilteredEnemies();
   } else if (tab === 'emblemas') {
     Object.values(BADGES).forEach(b => {
+      if (b.hiddenUntilUnlocked && !b.unlocked) return;
       if (!firstItem) firstItem = b.key;
       const btn = document.createElement('div');
       btn.className = `almanac-btn badge-tone-${getBadgeColorGroup(b)}`;
@@ -11302,7 +11305,10 @@ const NAUGHTY_FX_ROOT = NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/';
 
 // Torres ISt y Granate se desbloquean con los contratos completados (hitos 7 y 13).
 function applyNaughtyListRewards() {
-  const done = gameState.naughtyList?.completed?.length || 0;
+  const completedIds = gameState.naughtyList?.completed || [];
+  // Emblemas de contratos ya completados (sin popup: el de completar ya se mostró al hacerlo).
+  completedIds.forEach(id => { if (BADGES['naughty_' + id]) BADGES['naughty_' + id].unlocked = true; });
+  const done = completedIds.length;
   NAUGHTY_LIST_MILESTONES.forEach(milestone => {
     if (done < milestone.at) return;
     milestone.rewards.forEach(reward => {

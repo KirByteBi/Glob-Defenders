@@ -3338,6 +3338,26 @@ button.active {
 .almanac-btn.badge-tone-mission { border-color: #56c878; }
 .almanac-btn.badge-tone-key { border-color: #f066ad; }
 
+/* Emblemas de contratos de la Lista de Indeseables: borde rojo. */
+.badge-tone-naughty {
+    border: 1px solid rgba(229, 57, 53, 0.9);
+    background: rgba(183, 28, 28, 0.14);
+}
+
+.badge-tone-naughty .badge-icon img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+#badge-popup.badge-tone-naughty {
+    border-color: #e53935;
+    box-shadow: 0 0 12px rgba(229, 57, 53, 0.85), 0 12px 35px rgba(0, 0, 0, 0.65);
+}
+
+.almanac-btn.badge-tone-naughty { border-color: #e53935; }
+
 .across-time-badge-mark {
     display: inline-block;
     width: 26px;
@@ -7876,6 +7896,16 @@ body.placing-tower .tower-spot {
     pointer-events: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 106 106'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6c0'/%3E%3Cstop offset='.5' stop-color='%23ffd84a'/%3E%3Cstop offset='1' stop-color='%23f0a81e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='50,1 70.57,21.68 96.6,34.86 83.29,60.82 78.8,89.64 50,85 21.2,89.64 16.71,60.82 3.4,34.86 29.43,21.68' fill='none' stroke='url(%23g)' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
     animation: profile-estelar-shine 2.6s ease-in-out infinite;
+}
+
+/* El avatar no pinta disco de fondo: solo se ve el Glob sobre la estrella. */
+.profile-avatar-frame.estelar > img,
+.profile-avatar-frame.estelar > .rgb-avatar-image,
+.profile-avatar-frame.estelar > .profile-avatar-layers,
+.profile-border-swatch.estelar > img,
+.profile-placeholder-sample.estelar > img,
+.multiplayer-profile-badge.estelar > img {
+    background: transparent;
 }
 
 /* Ya no hace falta la estrella "tapadera" del color de fondo. */
