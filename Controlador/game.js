@@ -1464,7 +1464,7 @@ function renderMultiplayerChat() {
       row.appendChild(image);
     } else {
       const text = document.createElement('span');
-      text.textContent = entry.text;
+      appendChatTextWithSgmCards(text, entry.text);
       row.appendChild(text);
     }
     log.appendChild(row);
@@ -1506,8 +1506,73 @@ function receiveMultiplayerChatMessage(message) {
   });
 }
 
+// Aviso en rojo en el panel del chat (se borra solo tras unos segundos).
+let multiplayerChatErrorTimer = null;
+function showMultiplayerChatError(text) {
+  const notice = document.getElementById('multiplayer-chat-notice');
+  if (!notice) return;
+  notice.textContent = text;
+  notice.style.color = '#ff5c5c';
+  clearTimeout(multiplayerChatErrorTimer);
+  multiplayerChatErrorTimer = setTimeout(() => { notice.style.color = ''; }, 5000);
+}
+
+// ¿La cuenta de la sesión ha accedido a SGM? (RPC gld_is_sgm_registered). Solo se cachea
+// el "sí", por cuenta: una cuenta que ya ha entrado en SGM no cambia de estado.
+let sgmRegisteredCache = null;
+async function isSgmRegistered() {
+  if (!activeCloudUserId || isOfflineSession()) return false;
+  if (sgmRegisteredCache === activeCloudUserId) return true;
+  const { data, error } = await getSupabaseClient().rpc('gld_is_sgm_registered');
+  if (error) throw error;
+  if (data === true) sgmRegisteredCache = activeCloudUserId;
+  return data === true;
+}
+
+// Comprobaciones antes de enviar (solo las ve quien escribe):
+// - {ID} sin cuenta registrada: pregunta si quiere iniciar sesión.
+// - Niveles que no son suyos: avisa de posible vulneración de privacidad y deja elegir.
+async function checkSgmChatMessage(message) {
+  const es = currentLanguage !== 'en';
+  if (/\{\s*ID\s*\}/i.test(message) && !(await isSgmRegistered().catch(() => false))) {
+    const wantsLogin = window.confirm(es
+      ? 'Este usuario no está registrado en Super Glob Maker. ¿Quieres iniciar sesión?'
+      : 'This user is not registered in Super Glob Maker. Do you want to sign in?');
+    if (wantsLogin) {
+      const loginScreen = document.getElementById('login-screen');
+      if (loginScreen) loginScreen.style.display = 'flex';
+    }
+    return false;
+  }
+  const codes = [...new Set([...message.matchAll(new RegExp(SGM_CODE_TOKEN_SOURCE, 'gi'))]
+    .map(match => match[1].toUpperCase()))].slice(0, SGM_CHAT_CARDS_MAX);
+  let foreignLevel = false;
+  for (const code of codes) {
+    const level = await fetchSgmLevelByCode(code).catch(() => null);
+    if (level && level.mine === false) foreignLevel = true;
+  }
+  if (foreignLevel) {
+    return window.confirm(es
+      ? 'Este nivel no es tuyo. Enviarlo puede vulnerar la privacidad de su autor: quizá no quiera que se comparta.\n\n¿Enviar igualmente?'
+      : 'This level is not yours. Sending it may violate its author\'s privacy: they may not want it shared.\n\nSend anyway?');
+  }
+  return true;
+}
+
 async function sendMultiplayerChatMessage(text) {
-  const message = String(text || '').trim();
+  let message = String(text || '').trim();
+  // {CODIGO} / {CODE} sin código: no se puede enviar un nivel sin su código. Se bloquea el envío.
+  if (/\{\s*(?:C[OÓoó]DIGO|CODE)\s*\}/i.test(message)) {
+    showMultiplayerChatError(currentLanguage === 'en'
+      ? 'To send a level in chat, you need its code.'
+      : 'Para poder enviar por chat un nivel, necesitarás su código.');
+    return 'rejected';
+  }
+  // {ID}: se sustituye por el usuario de SGM de quien envía, como @usuario (buscable en SGM).
+  const sgmUser = getSessionUsername();
+  if (/\{\s*ID\s*\}/i.test(message) && sgmUser) {
+    message = message.replace(/\{\s*ID\s*\}/gi, () => '@' + sgmUser);
+  }
   const connection = socket;
   const seed = currentSeed;
   if (!connection?.connected || !seed || !message) return 'rejected';
@@ -12370,7 +12435,7 @@ function appendViewedSgmLevels(container, userId) {
   const heading = document.createElement('h3');
   heading.textContent = 'Super Glob Maker';
   const subheading = document.createElement('h4');
-  subheading.textContent = es ? 'Niveles publicados' : 'Published levels';
+  subheading.textContent = es ? 'Niveles favoritos' : 'Favorite levels';
   const list = document.createElement('div');
   list.className = 'sgm-favorites-list';
   const note = document.createElement('p');
@@ -12380,12 +12445,13 @@ function appendViewedSgmLevels(container, userId) {
   section.append(heading, subheading, list);
   container.appendChild(section);
 
-  getSupabaseClient().rpc('gld_list_public_sgm_levels', { p_limit: 30, p_user_id: userId })
+  // Solo los niveles destacados (favoritos) del autor: son los que se pueden jugar desde su perfil.
+  getSupabaseClient().rpc('gld_list_public_sgm_levels', { p_limit: 30, p_user_id: userId, p_featured_only: true })
     .then(({ data, error }) => {
       if (error) throw error;
       const levels = Array.isArray(data) ? data : [];
       if (!levels.length) {
-        note.textContent = es ? 'Este jugador no tiene niveles públicos.' : 'This player has no public levels.';
+        note.textContent = es ? 'Este jugador no tiene niveles favoritos.' : 'This player has no favorite levels.';
         return;
       }
       const items = document.createElement('ul');
@@ -20662,8 +20728,6 @@ function getSgmFavoritesSectionMarkup() {
       <div id="sgm-levels-list" class="sgm-favorites-list" aria-live="polite"></div>
       <h4>${es ? 'Favoritos' : 'Favorites'}</h4>
       <div id="sgm-favorites-list" class="sgm-favorites-list" aria-live="polite"></div>
-      <h4>${es ? 'Niveles de la comunidad' : 'Community levels'}</h4>
-      <div id="sgm-community-list" class="sgm-community-list" aria-live="polite"></div>
       <a class="sgm-favorites-play" href="${SGM_GAME_URL}" target="_blank" rel="noopener">${es ? '🎮 Jugar a Super Glob Maker' : '🎮 Play Super Glob Maker'}</a>
     </section>`;
 }
@@ -20743,6 +20807,113 @@ function buildSgmLevelCard(level, es) {
   return item;
 }
 
+// ===== Chat: {CÓDIGO} se sustituye por la tarjeta del nivel =====
+// El patrón es el mismo en ES y EN; solo cambian los textos de la tarjeta (currentLanguage).
+// El código se pasa a rango de ids igual que LevelCode.idRange de SGM (24 letras sin O/I y 10 cifras).
+const SGM_CODE_PATTERN = 'GGNNNGNNGNGN';
+const SGM_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const SGM_CODE_NUMBERS = '0123456789';
+// {CÓDIGO}, {CODIGO}, {CODE} o {ID} (con ":" o "=" opcional) seguido del código, o solo el código entre llaves.
+const SGM_CODE_TOKEN_SOURCE = '\\{\\s*(?:(?:C[OÓoó]DIGO|CODE|ID(?:_NIVEL)?)\\s*[:=]?\\s*)?([A-HJ-NP-Z]{2}\\d{2}-\\d[A-HJ-NP-Z]\\d{2}-[A-HJ-NP-Z]\\d[A-HJ-NP-Z]\\d)\\s*\\}';
+const SGM_CHAT_CARDS_MAX = 3;
+const sgmLevelByCodeCache = new Map();
+
+function sgmCodeToIdRange(code) {
+  const digits = code.replace(/-/g, '').toUpperCase();
+  const total = 24n ** 5n * 10n ** 7n;
+  const two64 = 1n << 64n;
+  let s = 0n;
+  for (let i = 0; i < SGM_CODE_PATTERN.length; i++) {
+    const kind = SGM_CODE_PATTERN[i];
+    const radix = kind === 'G' ? 24n : 10n;
+    const alphabet = kind === 'G' ? SGM_CODE_LETTERS : SGM_CODE_NUMBERS;
+    s = s * radix + BigInt(alphabet.indexOf(digits[i]));
+  }
+  const ceilDiv = (a, b) => (a + b - 1n) / b;
+  const toUuid = value => {
+    const h = value.toString(16).padStart(16, '0') + '0000000000000000';
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  };
+  const lo = ceilDiv(s * two64, total);
+  const hi = ceilDiv((s + 1n) * two64, total);
+  return { lo: toUuid(lo), hi: hi >= two64 ? null : toUuid(hi) };
+}
+
+// Nivel público (o null) de un código. Se cachea; si falla, se reintenta en el siguiente render.
+function fetchSgmLevelByCode(code) {
+  if (!sgmLevelByCodeCache.has(code)) {
+    const request = Promise.resolve().then(() => {
+      const { lo, hi } = sgmCodeToIdRange(code);
+      return getSupabaseClient().rpc('gld_find_public_sgm_level_by_range', { p_lo: lo, p_hi: hi });
+    }).then(({ data, error }) => {
+      if (error) throw error;
+      return data && typeof data === 'object' ? data : null;
+    });
+    sgmLevelByCodeCache.set(code, request);
+    request.catch(() => sgmLevelByCodeCache.delete(code));
+  }
+  return sgmLevelByCodeCache.get(code);
+}
+
+function buildSgmChatCard(code) {
+  const es = currentLanguage !== 'en';
+  const card = document.createElement('div');
+  card.className = 'sgm-chat-card';
+  const logo = document.createElement('img');
+  logo.className = 'sgm-chat-card-logo';
+  logo.src = encodeURI('Recursos/img/SGM/SGMmini.png');
+  logo.alt = 'Super Glob Maker';
+  const thumb = document.createElement('div');
+  thumb.className = 'sgm-chat-card-thumb';
+  const info = document.createElement('div');
+  info.className = 'sgm-chat-card-info';
+  const title = document.createElement('b');
+  title.textContent = code;
+  title.className = 'sgm-chat-card-code';
+  const sub = document.createElement('small');
+  sub.textContent = es ? 'Cargando…' : 'Loading…';
+  info.append(title, sub);
+  card.append(logo, thumb, info);
+
+  fetchSgmLevelByCode(code).then(level => {
+    if (!level) {
+      card.classList.add('missing');
+      sub.textContent = es ? 'No hay ningún nivel público con ese código.' : 'There is no public level with that code.';
+      return;
+    }
+    title.classList.remove('sgm-chat-card-code');
+    title.textContent = level.name || code;
+    thumb.style.backgroundImage = `url("${getSgmThemeBackground(level.theme)}")`;
+    sub.textContent = `${level.author ? `@${level.author} · ` : ''}👍 ${Number(level.likes) || 0} · ▶ ${Number(level.plays) || 0} · ${code}`;
+    const play = document.createElement('a');
+    play.className = 'sgm-community-play';
+    play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(code)}`;
+    play.target = '_blank';
+    play.rel = 'noopener';
+    play.textContent = es ? '▶ Jugar' : '▶ Play';
+    card.appendChild(play);
+  }).catch(() => {
+    sub.textContent = es ? 'No se pudo cargar el nivel.' : 'The level could not be loaded.';
+  });
+  return card;
+}
+
+// Texto del chat -> nodos: lo que no es código va como texto (textContent); cada {CÓDIGO} válido
+// (máx. 3 por mensaje) se cambia por su tarjeta.
+function appendChatTextWithSgmCards(container, text) {
+  const re = new RegExp(SGM_CODE_TOKEN_SOURCE, 'gi');
+  let last = 0;
+  let cards = 0;
+  let match;
+  while ((match = re.exec(text)) && cards < SGM_CHAT_CARDS_MAX) {
+    if (match.index > last) container.appendChild(document.createTextNode(text.slice(last, match.index)));
+    container.appendChild(buildSgmChatCard(match[1].toUpperCase()));
+    last = re.lastIndex;
+    cards++;
+  }
+  if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+}
+
 // Lista de niveles públicos de la comunidad (RPC gld_list_public_sgm_levels,
 // supabase-sgm-public-levels-rpc.sql). No requiere sesión. Los nombres y autores se pintan
 // como texto (textContent), y el enlace se construye con el id del nivel ya codificado.
@@ -20779,7 +20950,6 @@ async function refreshSgmCommunityLevels() {
 // por eso se pinta como texto (textContent), nunca como HTML.
 async function refreshSgmFavorites() {
   refreshSgmLevels();
-  refreshSgmCommunityLevels();
   const list = document.getElementById('sgm-favorites-list');
   if (!list) return;
   const es = currentLanguage !== 'en';
