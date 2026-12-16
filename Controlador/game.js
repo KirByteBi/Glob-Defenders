@@ -20798,7 +20798,8 @@ function buildSgmLevelCard(level, es) {
 
   const play = document.createElement('a');
   play.className = 'sgm-community-play';
-  play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(level.id)}`;
+  // SGM abre el nivel por su código corto (el UUID también funciona, pero el código es el de SGM).
+  play.href = `${SGM_GAME_URL}?level=${encodeURIComponent(sgmCodeFromId(level.id) || level.id)}`;
   play.target = '_blank';
   play.rel = 'noopener';
   play.textContent = es ? 'Jugar' : 'Play';
@@ -20837,6 +20838,23 @@ function sgmCodeToIdRange(code) {
   const lo = ceilDiv(s * two64, total);
   const hi = ceilDiv((s + 1n) * two64, total);
   return { lo: toUuid(lo), hi: hi >= two64 ? null : toUuid(hi) };
+}
+
+// id del nivel (UUID) -> código corto, igual que LevelCode.fromId de SGM (determinista).
+function sgmCodeFromId(uuid) {
+  const hex = String(uuid || '').replace(/-/g, '').slice(0, 16);
+  if (!/^[0-9a-f]{16}$/i.test(hex)) return null;
+  const total = 24n ** 5n * 10n ** 7n;
+  let s = (BigInt('0x' + hex) * total) >> 64n;
+  let out = '';
+  for (let i = SGM_CODE_PATTERN.length - 1; i >= 0; i--) {
+    const kind = SGM_CODE_PATTERN[i];
+    const radix = kind === 'G' ? 24n : 10n;
+    const alphabet = kind === 'G' ? SGM_CODE_LETTERS : SGM_CODE_NUMBERS;
+    out = alphabet[Number(s % radix)] + out;
+    s = s / radix;
+  }
+  return `${out.slice(0, 4)}-${out.slice(4, 8)}-${out.slice(8)}`;
 }
 
 // Nivel público (o null) de un código. Se cachea; si falla, se reintenta en el siguiente render.
