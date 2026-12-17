@@ -1,4 +1,4 @@
-// [LOGICA DEL JUEGO]
+﻿// [LOGICA DEL JUEGO]
 // ===================== ESTADO DEL JUEGO =====================
 
 let currentLanguage = 'es';
@@ -727,7 +727,7 @@ function getFxEffectLabel(effectId) {
 }
 
 function isFxEffectUnlockedForFamily(effectId, family) {
-  if (gameState?.debugState === 'unlocked') return true;
+  if (isDebugUnlocked()) return true;
   if (effectId === 'rainbow-fuel') {
     return Array.isArray(gameState?.rainbowFuelUnlocked) && gameState.rainbowFuelUnlocked.includes(family);
   }
@@ -745,7 +745,7 @@ function getFamilyRewampBaseSkin(family) {
 // Requisito base de las skins/imágenes con efecto: tener la Rewamp de la
 // familia (o, en familias sin Rewamp como Worker e IEx, tener la familia).
 function isFamilyRewampBaseUnlocked(family) {
-  if (gameState?.debugState === 'unlocked') return true;
+  if (isDebugUnlocked()) return true;
   const rewamp = getFamilyRewampBaseSkin(family);
   return rewamp
     ? Boolean(gameState.unlockedSkins?.includes(rewamp.id))
@@ -798,17 +798,17 @@ function getTowerSkinEffectOptions(family) {
   if (!getTowerEffectHostSkinId(family)) return [];
   const isBombot = family === BOMBOT_EFFECT_FAMILY;
   const baseUnlocked = isBombot
-    ? gameState.debugState === 'unlocked' || gameState.unlockedSkins?.includes(PERSONALIZABLE_BOMBOT_SKIN_ID)
+    ? isDebugUnlocked() || gameState.unlockedSkins?.includes(PERSONALIZABLE_BOMBOT_SKIN_ID)
     : family === IST_EFFECT_FAMILY
-      ? gameState.debugState === 'unlocked' || isTowerOwned(IST_EFFECT_FAMILY)
+      ? isDebugUnlocked() || isTowerOwned(IST_EFFECT_FAMILY)
       : getEffectOnlyRewampSkin(family) && !getFamilyRgbSkin(family)
-        ? gameState.debugState === 'unlocked' || gameState.unlockedSkins?.includes(getEffectOnlyRewampSkin(family).id)
+        ? isDebugUnlocked() || gameState.unlockedSkins?.includes(getEffectOnlyRewampSkin(family).id)
         : isFamilyRewampBaseUnlocked(family);
   if (!baseUnlocked) return [];
   const options = ['original'];
   // RGB Secreto: con la skin RGB de la familia (en Bombot, con la misma
   // condición: reunir todas las imágenes de perfil).
-  const rgbUnlocked = gameState.debugState === 'unlocked' || (isBombot
+  const rgbUnlocked = isDebugUnlocked() || (isBombot
     ? hasUnlockedAllProfileImages()
     : isProfileRgbRewampUnlocked(getFamilyRgbSkin(family)));
   if (rgbUnlocked) options.push('rgb');
@@ -1008,7 +1008,7 @@ function getProfileAvatarEffectOptions(avatar) {
   }
   const type = /^glob:([^:]+):/.exec(avatar.id || '')?.[1];
   const options = ['original'];
-  if (gameState.debugState === 'unlocked' ||
+  if (isDebugUnlocked() ||
       isProfileRgbRewampUnlocked(getProfileRgbRewampSkin(family, type))) {
     options.push('rgb');
   }
@@ -1075,7 +1075,7 @@ const BREAK_REMINDERS = {
 function getMultiplayerProfile() {
   const avatar = getProfileAvatarById(gameState.profileAvatar || 'glob:Glob');
   const border = getProfileBorderById(gameState.profileBorder || 'default');
-  const profileProgress = gameState.debugState === 'unlocked' && gameState.debugSnapshot
+  const profileProgress = isDebugUnlocked() && gameState.debugSnapshot
     ? gameState.debugSnapshot
     : gameState;
   return {
@@ -1735,6 +1735,10 @@ function getSupabaseClient() {
     realtime: { params: { eventsPerSecond: 10 } },
     auth: authOptions
   });
+  supabaseClient.auth.onAuthStateChange(event => {
+    if (event !== 'SIGNED_OUT') return;
+    try { refreshServerRole(false); updateRoleIndicator(); } catch (_) { /* aún no inicializado */ }
+  });
   return supabaseClient;
 }
 
@@ -1968,6 +1972,12 @@ class SupabaseGameConnection {
       });
       return;
     }
+    // Solo el anfitrión elegido puede enviar el estado de la partida.
+    if (message.event === 'game-state' && message.senderId !== this.hostId) return;
+    if (message.event === 'spawn-enemy' &&
+        (typeof message.data.enemyType !== 'string' || message.data.enemyType.length > 60)) return;
+    if (message.event === 'show-dialog' &&
+        (typeof message.data !== 'object' || Array.isArray(message.data))) return;
     if (message.event === 'game-action' && gameState.mode === 'interstellar') {
       const sender = this.getPlayers().find(player => player.playerId === message.senderId);
       if (!sender?.interstellarAccess) return;
@@ -2080,7 +2090,7 @@ function canPlayAcrossTimeSolo() {
 }
 
 function hasInterstellarEntryAccess() {
-  return gameState.debugState === 'unlocked' ||
+  return isDebugUnlocked() ||
     gameState.cheatedModeActive ||
     (gameState.unlockedInterstellar && Boolean(gameState.usedCodes?.['CR1-M3-CA+GLD']));
 }
@@ -3320,7 +3330,7 @@ function applyEnemyStun(enemy, duration, stacking = 'add') {
 }
 
 function updateHypermutatedTowers() {
-  const enabled = (gameState.hypermutatedUnlocked || gameState.debugState === 'unlocked') &&
+  const enabled = (gameState.hypermutatedUnlocked || isDebugUnlocked()) &&
     gameState.settings.hypermutatedEffect;
   gameState.towers.forEach(tower => {
     tower.el.classList.toggle('hypermutated', enabled);
@@ -3340,7 +3350,7 @@ function setTowerGlitchEffect(element, enabled) {
 }
 
 function updateGlitchTowers() {
-  const enabled = (gameState.glitchUnlocked || gameState.debugState === 'unlocked') &&
+  const enabled = (gameState.glitchUnlocked || isDebugUnlocked()) &&
     gameState.settings.glitchEffect;
   gameState.towers.forEach(tower => setTowerGlitchEffect(tower.el, enabled));
 }
@@ -3560,10 +3570,8 @@ async function flushCloudProgressSave() {
 }
 
 function loadUsers() {
-  const saved = localStorage.getItem('glob_users');
-  if (saved) {
-    USERS = { ...USERS, ...JSON.parse(saved) };
-  }
+  // Elimina restos de contraseñas guardadas por versiones anteriores.
+  try { localStorage.removeItem('glob_users'); } catch (_) {}
 }
 loadUsers();
 
@@ -4859,6 +4867,7 @@ async function startGameSession(username, offline, accountId = null, isNewAccoun
     }
   }
   offlineModeActive = offline;
+  await refreshServerRole(!offline && Boolean(activeCloudUserId));
   updateRoleIndicator();
   if (!offline && activeCloudUserId) checkStarJumpLinkReward(activeCloudUserId);
 
@@ -5056,9 +5065,37 @@ function showLoginError(message) {
   msgEl.style.color = 'red';
 }
 
-function getSessionUserRole() {
-  const username = getSessionUsername() || '';
-  return typeof getUserRole === 'function' ? getUserRole(username) : 'USER';
+// El rol ya no se deduce del nombre (editable en el navegador): lo decide el
+// servidor (tabla app_roles + RPC gld_my_role). Sin sesión online => 'USER'.
+const { getSessionUserRole, refreshServerRole } = (() => {
+  let serverRole = 'USER';
+  const VALID = ['OWNER', 'DEVBUILD', 'ADMIN'];
+  return {
+    getSessionUserRole: () => serverRole,
+    async refreshServerRole(online) {
+      serverRole = 'USER';
+      if (!online) return serverRole;
+      try {
+        const { data, error } = await getSupabaseClient().rpc('gld_my_role');
+        if (!error && VALID.includes(data)) serverRole = data;
+      } catch (error) {
+        console.warn('No se pudo consultar el rol al servidor:', error);
+      }
+      return serverRole;
+    }
+  };
+})();
+
+// Roles de staff verificados por el servidor (OWNER, DEVBUILD, ADMIN).
+function isStaffRole(role) {
+  return role === 'OWNER' || role === 'DEVBUILD' || role === 'ADMIN';
+}
+
+// El modo debug solo cuenta si la cuenta es staff según el servidor: poner
+// gameState.debugState desde la consola ya no desbloquea nada a un jugador normal.
+function isDebugUnlocked() {
+  return Boolean(gameState) && gameState.debugState === 'unlocked' &&
+    isStaffRole(getSessionUserRole());
 }
 
 function updateRoleIndicator() {
@@ -7303,7 +7340,7 @@ function openOptions() {
   if (hitboxCheck) hitboxCheck.checked = showHitbox;
   const hypermutatedSection = document.getElementById('hypermutated-settings');
   const hypermutatedCheck = document.getElementById('opt-hypermutated');
-  const canUseSpecialEffects = gameState.debugState === 'unlocked';
+  const canUseSpecialEffects = isDebugUnlocked();
   const canUseHypermutated = gameState.hypermutatedUnlocked || canUseSpecialEffects;
   const canUseGlitch = gameState.glitchUnlocked || canUseSpecialEffects;
   if (hypermutatedSection) hypermutatedSection.style.display = canUseHypermutated || canUseGlitch ? '' : 'none';
@@ -7549,7 +7586,7 @@ function applyMetaButtonMode() {
 
 function isOwnerDebugUser() {
   const role = getSessionUserRole();
-  return role === 'OWNER' || role === 'DEVBUILD';
+  return isStaffRole(role);
 }
 
 // ===================== MODO SANDBOX =====================
@@ -7585,7 +7622,7 @@ function hasCompletedEverythingForSandbox() {
 }
 
 function isSandboxUnlocked() {
-  return Boolean(gameState.unlockedSandbox) || isSandboxStaffUser() || gameState.debugState === 'unlocked';
+  return Boolean(gameState.unlockedSandbox) || isSandboxStaffUser() || isDebugUnlocked();
 }
 
 // Se comprueba al ganar emblemas, enmarcar enemigos y desbloquear familias.
@@ -7742,7 +7779,7 @@ function ownerUnlockEverything() {
 
 function showOwnerDebugPanel() {
   const role = getSessionUserRole();
-  if (role !== 'OWNER' && role !== 'DEVBUILD') return;
+  if (!isStaffRole(role)) return;
   const panel = document.getElementById('owner-debug-panel');
   if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
 }
@@ -8172,11 +8209,11 @@ function updateSettings() {
   const optHideDate = document.getElementById('opt-hide-date');
   if (optHideDate) gameState.settings.hideDate = optHideDate.checked;
   const hypermutatedCheck = document.getElementById('opt-hypermutated');
-  gameState.settings.hypermutatedEffect = (gameState.hypermutatedUnlocked || gameState.debugState === 'unlocked') &&
+  gameState.settings.hypermutatedEffect = (gameState.hypermutatedUnlocked || isDebugUnlocked()) &&
     Boolean(hypermutatedCheck?.checked);
   updateHypermutatedTowers();
   const glitchCheck = document.getElementById('opt-glitch');
-  gameState.settings.glitchEffect = (gameState.glitchUnlocked || gameState.debugState === 'unlocked') &&
+  gameState.settings.glitchEffect = (gameState.glitchUnlocked || isDebugUnlocked()) &&
     Boolean(glitchCheck?.checked);
   updateGlitchTowers();
 
@@ -8594,7 +8631,7 @@ function isNaughtyListActive(date = new Date()) {
 
 // Visible durante la navidad, y siempre para el owner/DEVBUILD (y en modo debug).
 function isNaughtyListVisible(date = new Date()) {
-  return isOwnerDebugUser() || gameState.debugState === 'unlocked' || isNaughtyListActive(date);
+  return isOwnerDebugUser() || isDebugUnlocked() || isNaughtyListActive(date);
 }
 
 function getNaughtyListText(obj) {
@@ -8606,7 +8643,7 @@ function getNaughtyListText(obj) {
 // Los 'pending' no cuentan: su mecánica todavía no existe en el juego.
 function recordNaughtyListEvent(eventType, payload = {}) {
   if (multiplayerSpectator || isSandboxMode() || (gameState.mode === 'tutorial' && !payload.tutorialOk)) return;
-  if (!isNaughtyListActive() && gameState.debugState !== 'unlocked') return;
+  if (!isNaughtyListActive() && !isDebugUnlocked()) return;
   const state = gameState.naughtyList;
   if (!state) return;
   let changed = false;
@@ -8670,7 +8707,7 @@ function renderNaughtyListTab(grid, details) {
   const state = gameState.naughtyList || normalizeNaughtyListState();
   const total = NAUGHTY_LIST_CONTRACTS.length;
   const done = state.completed.length;
-  const debugView = gameState.debugState === 'unlocked';
+  const debugView = isDebugUnlocked();
   const pct = Math.round((done / total) * 100);
   grid.innerHTML = '';
 
@@ -9861,7 +9898,7 @@ function bindEvents() {
     // DEV_BUILD / GLOB_BUILD: special code only for dev users
     if (code === 'DEV_BUILD' || code === 'GLOB_BUILD') {
       const role = getSessionUserRole();
-      if (role !== 'OWNER' && role !== 'DEVBUILD') {
+      if (!isStaffRole(role)) {
         showMessage('⛔ Código de desarrollo no disponible... ¿Qué pretendías?', 'error');
         input.value = '';
         return;
@@ -10089,7 +10126,7 @@ function bindEvents() {
 
   document.getElementById('debug-toggle').onclick = () => {
     const role = getSessionUserRole();
-    if (role !== 'OWNER' && role !== 'DEVBUILD') return; // Only DEV users can use the debug button
+    if (!isStaffRole(role)) return; // Only DEV users can use the debug button
 
     if (!gameState.debugState) {
       // First click: save snapshot & unlock everything
@@ -10213,7 +10250,7 @@ function bindEvents() {
   });
   document.getElementById('debug-panel-toggle')?.addEventListener('click', () => {
     const role = getSessionUserRole();
-    if (role !== 'OWNER' && role !== 'DEVBUILD') return;
+    if (!isStaffRole(role)) return;
     const panel = document.getElementById('owner-debug-panel');
     if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
   });
@@ -10530,7 +10567,7 @@ function isWinterEventActive(date = new Date()) {
 // como "ABRE PRÓXIMAMENTE". En modo debug (panel de Kirb) se considera abierto
 // siempre, para poder probar niveles y recompensas fuera de temporada.
 function isWinterPassOpen(date = new Date()) {
-  if (gameState && gameState.debugState === 'unlocked') return true;
+  if (gameState && isDebugUnlocked()) return true;
   return isWinterEventActive(date);
 }
 
@@ -11735,12 +11772,12 @@ function isProfileImageUnlockConditionMet(skin) {
 
 function canUseStaffProfileAvatar() {
   const username = getSessionUsername() || '';
-  const role = typeof getUserRole === 'function' ? getUserRole(username) : 'USER';
-  return gameState.debugState === 'unlocked' || ['OWNER', 'ADMIN', 'DEVBUILD'].includes(role);
+  const role = getSessionUserRole();
+  return isDebugUnlocked() || ['OWNER', 'ADMIN', 'DEVBUILD'].includes(role);
 }
 
 function hasUnlockedAllProfileImages() {
-  if (gameState.debugState === 'unlocked') return true;
+  if (isDebugUnlocked()) return true;
   const families = getProfileGlobFamilies();
   const globImagesComplete = families.every(({ family, finalType }) => {
     const rewamp = getProfileRewampSkin(family, finalType);
@@ -11762,7 +11799,7 @@ function hasUnlockedAllProfileFrames() {
 }
 
 function hasUnlockedAllProfileBorders() {
-  if (gameState.debugState === 'unlocked') return true;
+  if (isDebugUnlocked()) return true;
   const requiredBorderIds = [
     'default',
     ...PROFILE_FREE_BORDERS.map(border => border.id),
@@ -11798,7 +11835,7 @@ function hasUnlockedAllProfileBorders() {
 }
 
 function checkGlitchEffectUnlock() {
-  if (gameState.glitchUnlocked || gameState.debugState === 'unlocked') return false;
+  if (gameState.glitchUnlocked || isDebugUnlocked()) return false;
 
   const interstellarBadges = ['unmenaced', 'urban_crystals', 'paracristal_dimension', 'fracstral_victory'];
   const completedSpecialMaps = PROFILE_MAP_BORDERS.every(({ map }) =>
@@ -11862,8 +11899,8 @@ function getAvailableProfileBorders() {
   if (BADGES.unmenaced?.unlocked || BADGES.paracristal_dimension?.unlocked) {
     borders.push({ id: 'interstellar', label: 'Interstellar', colors: ['#ff68d1', '#174caa'], style: 'interstellar' });
   }
-  if (gameState.debugState === 'unlocked' ||
-      (getSessionUsername() || '').toLowerCase() === 'kirbytebi') {
+  if (isDebugUnlocked() ||
+      getSessionUserRole() === 'OWNER') {
     borders.push({
       id: 'kirb',
       label: currentLanguage === 'en' ? 'Binary Love' : 'Amor Binario',
@@ -11910,7 +11947,7 @@ function getAvailableProfileBorders() {
     });
   }
   // Bordes de la colaboración Star Jump (canjeados con metros).
-  if (gameState.debugState === 'unlocked' || isStarJumpRewardClaimed('border_estelar')) {
+  if (isDebugUnlocked() || isStarJumpRewardClaimed('border_estelar')) {
     borders.push({
       id: 'estelar',
       label: currentLanguage === 'en' ? 'Stellar' : 'Estelar',
@@ -11918,7 +11955,7 @@ function getAvailableProfileBorders() {
       style: 'estelar'
     });
   }
-  if (gameState.debugState === 'unlocked' || isStarJumpRewardClaimed('border_espacial')) {
+  if (isDebugUnlocked() || isStarJumpRewardClaimed('border_espacial')) {
     borders.push({
       id: 'espacial',
       label: currentLanguage === 'en' ? 'Spatial' : 'Espacial',
@@ -12023,9 +12060,9 @@ function getProfileAvatarChoices() {
   }
   // ISt cuenta como Rewamp en el perfil. EVO1 y EVO3 se admiten al obtener la familia;
   // EVO2 es exclusiva de cuentas que hayan canjeado al menos un código válido.
-  if (gameState.debugState === 'unlocked' || isTowerOwned(IST_EFFECT_FAMILY)) {
+  if (isDebugUnlocked() || isTowerOwned(IST_EFFECT_FAMILY)) {
     const istProfileTypes = ['ISt', 'Corecharger_ISt'];
-    if (gameState.debugState === 'unlocked' || Object.values(gameState.usedCodes || {}).some(Boolean)) {
+    if (isDebugUnlocked() || Object.values(gameState.usedCodes || {}).some(Boolean)) {
       istProfileTypes.splice(1, 0, 'Thundervolt_ISt');
     }
     istProfileTypes.forEach(type => {
@@ -12047,7 +12084,7 @@ function getProfileAvatarChoices() {
   // Rewamp Blanco y Rosa: avatar de perfil con los mismos efectos que su skin.
   ['White', 'Pink'].forEach(family => {
     const rewamp = getEffectOnlyRewampSkin(family);
-    if (!rewamp || !(gameState.debugState === 'unlocked' || gameState.unlockedSkins.includes(rewamp.id))) return;
+    if (!rewamp || !(isDebugUnlocked() || gameState.unlockedSkins.includes(rewamp.id))) return;
     const type = Object.keys(rewamp.skins || {})[0];
     if (!type) return;
     avatars.push({
@@ -12067,7 +12104,7 @@ function getProfileAvatarChoices() {
       image
     });
   });
-  if (gameState.unlockedSkins.includes('virtuallity_set') || gameState.debugState === 'unlocked') {
+  if (gameState.unlockedSkins.includes('virtuallity_set') || isDebugUnlocked()) {
     const virtuallitySkins = SKINS_DATA.Grey.find(skin => skin.id === 'virtuallity_set');
     if (virtuallitySkins) {
       avatars.push(
@@ -12094,8 +12131,8 @@ function getProfileAvatarChoices() {
       );
     }
   }
-  if (gameState.debugState === 'unlocked' ||
-      (getSessionUsername() || '').toLowerCase() === 'kirbytebi') {
+  if (isDebugUnlocked() ||
+      getSessionUserRole() === 'OWNER') {
     avatars.push({
       id: 'special:kirbytebi',
       label: currentLanguage === 'en' ? 'Kirb' : 'Kirb',
@@ -12111,7 +12148,7 @@ function getProfileAvatarChoices() {
     });
   }
   if (!canUseOmnipresentAvatar &&
-      (gameState.debugState === 'unlocked' ||
+      (isDebugUnlocked() ||
        gameState.profileSpecialAvatars.includes('placeholder-glob'))) {
     avatars.push({
       id: 'special:placeholder-glob',
@@ -12128,7 +12165,7 @@ function getProfileAvatarChoices() {
     { reward: 'avatar_possesed_globstar',id: 'special:sj-possesed-globstar', label: 'Possesed Globstar', image: `${SJ_ROOT}Especiales (SJ)/Possesed Globstar.png` }
   ];
   starJumpAvatars.forEach(a => {
-    if (gameState.debugState === 'unlocked' || isStarJumpRewardClaimed(a.reward)) {
+    if (isDebugUnlocked() || isStarJumpRewardClaimed(a.reward)) {
       avatars.push({ id: a.id, label: a.label, image: a.image });
     }
   });
@@ -12228,7 +12265,7 @@ function renderProfileShop(container) {
 function renderStarJumpRewardsShop(container) {
   const linked = (Number(gameState.starJumpMeters) || 0) > 0 ||
     (Array.isArray(gameState.starJumpClaimedRewards) && gameState.starJumpClaimedRewards.length > 0) ||
-    gameState.debugState === 'unlocked';
+    isDebugUnlocked();
   if (!linked) return;
   const available = getStarJumpAvailableMeters();
 
@@ -12831,7 +12868,7 @@ function equipBombotAccessory(id) {
       : 'Los accesorios están desactivados durante el tutorial.', 'warning');
     return;
   }
-  if (!gameState.unlockedBombotAccessories.includes(id) && gameState.debugState !== 'unlocked') return;
+  if (!gameState.unlockedBombotAccessories.includes(id) && !isDebugUnlocked()) return;
   if (accessory.slot === 'reskin') recordNaughtyListEvent('skin_equip', { id });
   // Pintado con el arma adecuada: Splatted Bombot + Acuagun.
   if (accessory.id === 'acuagun' && gameState.equippedBombotAccessories.reskin === 'splatted_bombot_reskin') {
@@ -12908,7 +12945,7 @@ function getBombotAttackName(attack) {
 
 function isBombotAttackUnlocked(attack) {
   if (!attack) return false;
-  if (attack.id === 'default' || gameState.debugState === 'unlocked') return true;
+  if (attack.id === 'default' || isDebugUnlocked()) return true;
   if (attack.cost) return (gameState.unlockedBombotAttacks || []).includes(attack.id);
   if (attack.unlock === 'interstellar') {
     return Boolean(gameState.unlockedInterstellar || BADGES.unmenaced?.unlocked);
@@ -13191,7 +13228,7 @@ function renderBombotAccessoryCustomizer(container, eventFilter = null) {
 
     categoryAccessories.forEach(accessory => {
       const isUnlocked = gameState.unlockedBombotAccessories.includes(accessory.id) ||
-        gameState.debugState === 'unlocked';
+        isDebugUnlocked();
       const equipped = category.isEquipped(accessory);
       const card = document.createElement('article');
       card.className = `bombot-accessory-card${equipped ? ' equipped' : ''}${isUnlocked ? '' : ' locked'}`;
@@ -13451,7 +13488,7 @@ function drawShop() {
       'froggy_set', 'pumpking_set', 'skelebones_set', 'wicked_set', 'ducky_rewamp_set', 'snowglob_set',
       'ducky_rgb_sr', 'rewamped_black_set', 'black_rgb_sr', PERSONALIZABLE_BOMBOT_SKIN_ID,
       // Lista de Indeseables: deben aparecer también en el filtro "Nuevas" cuando se obtienen.
-      'candycane_set', 'gingerbread_set', 'castle_set', 'pain_to_paint_set', 'christmas_tree_set',
+      'candycane_set', 'hive_bee_set', 'gingerbread_set', 'castle_set', 'pain_to_paint_set', 'christmas_tree_set',
       'rewamp_white_set', 'rewamp_pink_set',
       'present_black_set', 'present_blue_set', 'present_red_set', 'present_yellow_set'
     ];
@@ -13684,6 +13721,9 @@ function drawShop() {
         if (condition === 'naughty_final') return currentLanguage === 'es'
           ? '📜 Completa los 13 contratos y el Pase de Invierno (nivel 50)'
           : '📜 Complete all 13 contracts and the Winter Pass (level 50)';
+        if (condition === 'code_hive_bee') return currentLanguage === 'es'
+          ? '🔑 Canjea el código de Hive Bee Set'
+          : '🔑 Redeem the Hive Bee Set code';
         if (condition === 'advent_calendar') return currentLanguage === 'es'
           ? '🎄 Recompensa del Calendario de Adviento'
           : '🎄 Advent Calendar reward';
@@ -14305,6 +14345,12 @@ function equipSkin(family, skinId, options = {}) {
       : 'Aún no has desbloqueado esta skin (contrato de la Lista de Indeseables).', 'warning');
     return;
   }
+  if (skin?.unlockCondition?.startsWith('code_') && !gameState.unlockedSkins.includes(skin.id)) {
+    showMessage(currentLanguage === 'en'
+      ? 'Redeem this skin\'s code before equipping it.'
+      : 'Canjea el código de esta skin antes de equiparla.', 'warning');
+    return;
+  }
   gameState.equippedSkins[family] = skinId;
   if (shouldRecordEvent) recordNaughtyListEvent('skin_equip', { id: skinId });
   if (skin?.unlockCondition === 'all_profile_images' &&
@@ -14413,7 +14459,7 @@ function buyUpgrade(id, cost, type) {
 // abierto no salen: ese pase es la forma fácil de conseguirlos.
 function areDuckPassWinterEffectsAvailable(date = new Date()) {
   if (typeof DUCKPASS_WINTER_EFFECTS === 'undefined') return false;
-  if (gameState.debugState === 'unlocked') return true;
+  if (isDebugUnlocked()) return true;
   if (isWinterEventActive(date)) return false;
   return date >= new Date(`${DUCKPASS_WINTER_EFFECTS.availableFrom}T00:00:00`);
 }
@@ -16699,6 +16745,23 @@ function activateGTack(t) {
     if (old) old.remove();
     if (narratorTimeout) clearTimeout(narratorTimeout);
 
+    // Los datos pueden venir de otros jugadores (show-dialog): se validan siempre.
+    speakerId = /^[\w-]{1,40}$/.test(String(speakerId)) ? String(speakerId) : 'unknown';
+    speakerName = String(speakerName ?? '').slice(0, 60);
+    text = String(text ?? '').slice(0, 400);
+    variant = /^[\w-]{0,40}$/.test(String(variant || '')) ? String(variant || '') : '';
+    imgSrc = String(imgSrc ?? '');
+    {
+      const blacked = /\|blacked-out$/.test(imgSrc);
+      const cleanPath = imgSrc.replace(/\|blacked-out$/, '');
+      const safePath = cleanPath.length <= 200 &&
+        !cleanPath.includes('..') && !cleanPath.includes(':') && !cleanPath.includes('\\') &&
+        !cleanPath.startsWith('/') && !cleanPath.startsWith('//') &&
+        /\.(png|jpe?g|gif|webp|svg)$/i.test(cleanPath) &&
+        /^[\w\-./ %&()'À-ÿ]+$/.test(cleanPath);
+      imgSrc = safePath ? cleanPath + (blacked ? '|blacked-out' : '') : '';
+    }
+
     const language = currentLanguage === 'en' ? 'en' : 'es';
     const isEnemyVoice = variant === 'enemy-voice';
     const renderedText = isEnemyVoice && speakerId === 'noeye'
@@ -16715,13 +16778,21 @@ function activateGTack(t) {
       : '';
     bubble.className = `narrator-bubble narrator-enter speaker-${speakerId}${isBlackedOut ? ' image-blacked-out' : ''}${variant ? ` ${variant}` : ''}${themeClass ? ` ${themeClass}` : ''}`;
     bubble.innerHTML = `
-    <img src="${renderedImgSrc}" class="narrator-portrait" onerror="this.style.display='none'">
+    <img class="narrator-portrait" alt="">
     <div class="narrator-text-box">
-      <div class="narrator-name">${speakerName}</div>
+      <div class="narrator-name"></div>
       <div class="narrator-text" aria-live="polite"></div>
     </div>
     <button class="narrator-close" onclick="closeNarratorMsg()">✕</button>
   `;
+    const portrait = bubble.querySelector('.narrator-portrait');
+    if (renderedImgSrc) {
+      portrait.addEventListener('error', () => { portrait.style.display = 'none'; });
+      portrait.src = renderedImgSrc;
+    } else {
+      portrait.style.display = 'none';
+    }
+    bubble.querySelector('.narrator-name').textContent = speakerName;
     document.body.appendChild(bubble);
     const textElement = bubble.querySelector('.narrator-text');
     const closeButton = bubble.querySelector('.narrator-close');
@@ -19449,11 +19520,11 @@ function activateGTack(t) {
     } else {
       el.classList.remove('enemy-skin-flipped');
     }
-    if ((gameState.hypermutatedUnlocked || gameState.debugState === 'unlocked') &&
+    if ((gameState.hypermutatedUnlocked || isDebugUnlocked()) &&
         gameState.settings.hypermutatedEffect) {
       el.classList.add('hypermutated');
     }
-    const glitchEnabled = (gameState.glitchUnlocked || gameState.debugState === 'unlocked') &&
+    const glitchEnabled = (gameState.glitchUnlocked || isDebugUnlocked()) &&
       gameState.settings.glitchEffect;
     setTowerGlitchEffect(el, glitchEnabled);
   }
@@ -20523,7 +20594,7 @@ function activateGTack(t) {
           <li>⚖️ <strong>Sistema de Oleadas Mejorado</strong>: Las oleadas ahora usan un sistema de presupuesto de HP para un desafío más balanceado y emocionante.</li>
           <li>🎒 <strong>Ajustes de Progresión</strong>: Las familias de torres ya no tienen requisitos de desbloqueo especiales. Las skins ahora se desbloquean con victorias.</li>
         </ul>
-        <p style="color:#ff69b4; font-size:0.82rem; margin-top:10px; font-style:italic;">🌐 Quizás para iniciar la misión necesites visitar cierto juego en agosto... <span id="interstellar-game-link"><a href="https://eithancrea.itch.io/cube-adventure" target="_blank" style="color:#4fc3f7;">Cube Adventure</a></span></p>
+        <p style="color:#ff69b4; font-size:0.82rem; margin-top:10px; font-style:italic;">🌐 Quizás para iniciar la misión necesites visitar cierto juego en agosto... <span id="interstellar-game-link"><a href="https://eithancrea.itch.io/cube-adventure" target="_blank" rel="noopener noreferrer" style="color:#4fc3f7;">Cube Adventure</a></span></p>
 
         <h3>📋 Historial de Actualizaciones (GlD v2.0.1 - TACTICAL LOADOUT)</h3>
         <p>¡El sistema de equipación ha llegado para cambiar la estrategia por completo!</p>
@@ -20726,7 +20797,7 @@ function activateGTack(t) {
           <li>⚖️ <strong>Improved Wave System</strong>: Waves now use an HP-budget system for a more balanced and exciting challenge.</li>
           <li>🎒 <strong>Progression Tweaks</strong>: Tower families no longer have special unlock requirements. Skins are now unlocked with victories.</li>
         </ul>
-        <p style="color:#ff69b4; font-size:0.82rem; margin-top:10px; font-style:italic;">🌐 Maybe to start the mission you'll need to visit a certain game in August... <span id="interstellar-game-link-en"><a href="https://eithancrea.itch.io/cube-adventure" target="_blank" style="color:#4fc3f7;">Cube Adventure</a></span></p>
+        <p style="color:#ff69b4; font-size:0.82rem; margin-top:10px; font-style:italic;">🌐 Maybe to start the mission you'll need to visit a certain game in August... <span id="interstellar-game-link-en"><a href="https://eithancrea.itch.io/cube-adventure" target="_blank" rel="noopener noreferrer" style="color:#4fc3f7;">Cube Adventure</a></span></p>
 
         <h3>📋 Update Logs (GlD v2.0.1 - TACTICAL LOADOUT)</h3>
         <p>The equipment system has arrived to completely change the strategy!</p>
@@ -21245,7 +21316,7 @@ function isMobileOrTouchDevice() {
 // Los contratos avanzan (progreso, spawns y mecánicas) en temporada. Fuera de temporada
 // solo para el owner/DEVBUILD y el modo debug, para poder probarlos.
 function isNaughtyListRunnable(date = new Date()) {
-  return isNaughtyListActive(date) || gameState.debugState === 'unlocked' || isOwnerDebugUser();
+  return isNaughtyListActive(date) || isDebugUnlocked() || isOwnerDebugUser();
 }
 
 // Código NEW-GLOBY-YEAR27: válido del 31 de diciembre hasta finales de enero.

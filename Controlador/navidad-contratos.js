@@ -391,7 +391,7 @@ function markHandsparkInsult() {
 // La Lista de Indeseables está activa en la navidad, o siempre para el owner/DEVBUILD y en
 // modo debug, para poder probar los disparadores (Pytter, Handspark, velas...) fuera de fecha.
 function isNaughtyListEnabled() {
-  return isNaughtyListActive() || gameState.debugState === 'unlocked' || isOwnerDebugUser();
+  return isNaughtyListActive() || isDebugUnlocked() || isOwnerDebugUser();
 }
 
 // Tutorial: al vaciar el tablero, Bombot frena la oleada y tira una bomba a cada enemigo,

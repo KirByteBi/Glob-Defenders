@@ -44,3 +44,35 @@ _imgclean/
 # Scripts SQL y documentación técnica de Supabase (solo local, no se suben al repo)
 Modelo/SQL-editor_Supabase/*.sql
 Modelo/SQL-editor_Supabase/README.md
+
+# ---- Seguridad: nada de SQL, secretos ni datos sensibles en git ----
+# Cualquier script SQL del proyecto (esquemas, RPC, roles, códigos)
+*.sql
+# Variables de entorno y secretos (las claves privadas van en .env o en Supabase)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+service-account*.json
+# Datos de usuarios y bases locales
+users.json
+Modelo/server/users.json
+*.sqlite
+*.sqlite3
+*.db
+# Backend Supabase: Edge Functions (contienen códigos), config y archivos temporales de la CLI
+Modelo/supabase/functions/
+Modelo/supabase/config.toml
+Modelo/supabase/.temp/
+Modelo/supabase/.branches/
+Modelo/supabase/README.md
+# Notas internas con datos sensibles
+readmes/
+# Pruebas de login legado con hash/credenciales
+Modelo/PHP-TEST/
+# Modelos de base de datos (esquema interno)
+Modelo/server/SQL_DB_Model/

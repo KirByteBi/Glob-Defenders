@@ -2,23 +2,14 @@
 // ===================== CONFIGURACIÓN Y DATOS DEL JUEGO =====================
 
 
-let USERS = {
-  "KirByteBi": "FTPY2",
-  "Glob_BUILD": "BUILD_DEV",
-  "Admin": "ADgod",
-  "AirRider": "PYCE",
-  "Player": "1234"
-};
+// Las credenciales ya no viven en el cliente: la autenticación es Supabase Auth.
+let USERS = {};
 
-const ROLES = {
-  'KirByteBi': 'OWNER',
-  'Devbuild': 'DEVBUILD',
-  'Glob_BUILD': 'DEVBUILD',
-  'admin': 'ADMIN',
-  'Admin': 'ADMIN'
-};
-function getUserRole(user) {
-  return ROLES[user] || 'USER';
+// Los roles (OWNER/DEVBUILD/ADMIN) los decide el servidor (tabla app_roles,
+// RPC gld_my_role). Ya no se asignan por nombre en el cliente.
+const ROLES = {};
+function getUserRole() {
+  return 'USER';
 }
 
 
@@ -1670,6 +1661,12 @@ SKINS_DATA.ISt = [
       'ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/CandycaneGlob_SKEVO1.png',
       'Thundervolt_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/DecoratedcaneGlob_SKEVO2.png',
       'Corecharger_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/ChristmascaneGlob_SKEVO3.png'
+    } },
+  // Skin de código: no tiene SKEVO1, así que Electric Glob conserva su imagen base.
+  { id: 'hive_bee_set', name: 'skin_hive_bee_name', desc: 'skin_hive_bee_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'code_hive_bee',
+    skins: {
+      'Thundervolt_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Hive Bee Set (ISt.)/HiveGlobs_SKEVO2.png',
+      'Corecharger_ISt': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Hive Bee Set (ISt.)/QueenBlob_SKEVO3.png'
     } }
 ];
 SKINS_DATA.Grey.push(
