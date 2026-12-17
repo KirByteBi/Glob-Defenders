@@ -1609,7 +1609,7 @@ const NAUGHTY_LIST_MILESTONES = [
     ], status: 'pending', pendingReason: 'Las skins Rewamp Blanco y Rosa aún no están registradas en SKINS_DATA.' },
   { at: 7, rewards: [
       { type: 'tower', id: 'ISt', name: { es: 'ISt (torre instantánea)', en: 'ISt (instant tower)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/ISt/ElectricGlob_EVO1.png' },
-      { type: 'skin', id: 'candycane_set', name: { es: 'Candycane (skin de ISt)', en: 'Candycane (ISt skin)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (EX-ISt.)/CandyCaneGlob_SKEVO1.png' }
+      { type: 'skin', id: 'candycane_set', name: { es: 'Candycane (skin de ISt)', en: 'Candycane (ISt skin)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Candycane Set (ISt.)/CandycaneGlob_SKEVO1.png' }
     ], status: 'pending', pendingReason: 'La torre ISt ya existe; falta la skin Candycane en SKINS_DATA.' },
   { at: 11, rewards: [
       { type: 'skin', id: 'pain_to_paint_set', name: { es: 'Pain to Paint Set', en: 'Pain to Paint Set' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Painter Artist Glob (EVO2).png' },
@@ -1622,7 +1622,7 @@ const NAUGHTY_LIST_MILESTONES = [
 ];
 
 // Recompensa final: completar la Naughty List y el Pase de Invierno.
-const NAUGHTY_LIST_FINAL_REWARD = { id: 'christmas_tree_set', name: { es: 'Christmas Tree (negra)', en: 'Christmas Tree (black)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png', status: 'pending', pendingReason: 'Falta definir los custom effects y los regalos al morir.' };
+const NAUGHTY_LIST_FINAL_REWARD = { id: 'christmas_tree_set', name: { es: 'Christmas Tree', en: 'Christmas Tree' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png', status: 'ready', pendingReason: '' };
 
 // ===== Torres y enemigos del contrato navideño (Naughty List) =====
 // ISt: torre instantánea eléctrica (stun + encadenado + aceleración de recarga).
@@ -1689,6 +1689,19 @@ SKINS_DATA.Comet_Glob.push(
       'Void_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png'
     },
     projectileFx: { 'Comet_Glob': 'tree_proj_1_2', 'Dark_Glob': 'tree_proj_1_2', 'Demglob': 'tree_proj_3_4', 'Void_Glob': 'tree_proj_3_4' } }
+);
+// La familia Marrón tiene tres formas: conserva las dos primeras imágenes y salta a la
+// forma final en Flower Glob. Comparte el desbloqueo y la pasiva de regalos, sin alterar
+// el daño, la velocidad ni las auras de ralentización de Sprout/Garden/Flower.
+SKINS_DATA.Brown.push(
+  { id: 'christmas_tree_set', name: 'skin_christmas_tree_name', desc: 'skin_christmas_tree_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_final', giftsOnKill: true,
+    skins: {
+      'Sprout_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/FestivedGlob_EVO1.png',
+      'Garden_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/SmallTreeGlob_EVO2.png',
+      'Flower_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png'
+    },
+    // Los disparos se reutilizan como pulsos cosméticos del aura ralentizadora (sin daño).
+    auraFx: { 'Sprout_Glob': 'tree_proj_1_2', 'Garden_Glob': 'tree_proj_1_2', 'Flower_Glob': 'tree_proj_3_4' } }
 );
 
 // ===== Estado final de los 13 contratos (todos jugables) =====

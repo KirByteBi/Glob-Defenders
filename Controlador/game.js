@@ -934,10 +934,10 @@ function renderTowerSkinEffectPanel(container) {
   panel.className = 'tower-rgb-effect-panel tower-skin-effect-panel';
   const rows = families.map(family => {
     const rgbSkin = getFamilyRgbSkin(family);
-    const firstType = rgbSkin.rgbTypes[0];
+    const firstType = getTowerEffectTypes(family)[0];
     const hostSkinId = getTowerEffectHostSkinId(family);
     const hostSkin = SKINS_DATA[family].find(skin => skin.id === hostSkinId);
-    const previewImg = hostSkin?.skins?.[firstType] || rgbSkin.skins?.[firstType] || TOWER_TYPES[firstType]?.image;
+    const previewImg = hostSkin?.skins?.[firstType] || rgbSkin?.skins?.[firstType] || TOWER_TYPES[firstType]?.image;
     const hostName = hostSkin ? translate(hostSkin.name) : translate('tower_skin_effect_base_look');
     const isActive = (gameState.equippedSkins[family] || 'default') === hostSkinId;
     const selected = gameState.towerSkinEffects?.[family] || 'original';
@@ -8644,6 +8644,28 @@ function recordNaughtyListEvent(eventType, payload = {}) {
   }
 }
 
+function getNaughtyRewardPreviewImages(reward) {
+  const label = getNaughtyListText(reward.name);
+  if (reward.type === 'tower' && TOWER_TYPES[reward.id]) {
+    const images = [];
+    let type = reward.id;
+    const seen = new Set();
+    while (type && TOWER_TYPES[type] && !seen.has(type)) {
+      seen.add(type);
+      images.push({ image: TOWER_TYPES[type].image, label: translate(TOWER_TYPES[type].name) });
+      type = TOWER_TYPES[type].evolution;
+    }
+    if (images.length) return images;
+  }
+  if (reward.type === 'skin') {
+    const skin = Object.values(SKINS_DATA).flat().find(item => item.id === reward.id);
+    const images = [...new Set(Object.values(skin?.skins || {}).filter(Boolean))]
+      .map(image => ({ image, label }));
+    if (images.length) return images;
+  }
+  return reward.image ? [{ image: reward.image, label }] : [];
+}
+
 function renderNaughtyListTab(grid, details) {
   const state = gameState.naughtyList || normalizeNaughtyListState();
   const total = NAUGHTY_LIST_CONTRACTS.length;
@@ -8682,10 +8704,11 @@ function renderNaughtyListTab(grid, details) {
     const names = m.rewards.map(r => getNaughtyListText(r.name)).join(' · ');
     const status = reached ? translate('naughty_reward_unlocked') : translate('naughty_reward_locked');
     const debugNote = debugView && m.status !== 'ready' ? ` [debug] ${m.pendingReason}` : '';
-    const shown = m.rewards.slice(0, 3);
-    const extra = m.rewards.length - shown.length;
+    const previews = m.rewards.flatMap(getNaughtyRewardPreviewImages);
+    const shown = previews.slice(0, 6);
+    const extra = previews.length - shown.length;
     const thumbs = shown
-      .map(r => `<img src="${encodeURI(r.image)}" alt="${getNaughtyListText(r.name)}" title="${getNaughtyListText(r.name)}">`)
+      .map(preview => `<img src="${encodeURI(preview.image)}" alt="${preview.label}" title="${preview.label}">`)
       .join('') + (extra > 0 ? `<span class="naughty-node-more">+${extra}</span>` : '');
     return `<div class="naughty-node${reached ? ' reached' : ''}" title="${m.at}: ${names} · ${status}${debugNote}">
         <span class="naughty-node-count">${m.at}</span>
@@ -9430,6 +9453,12 @@ function syncPlacingTowerClass() {
 function bindEvents() {
   setupMultiplayerChat();
   const tutorialSkipModal = document.getElementById('tutorial-skip-modal');
+  const skinEquipModal = document.getElementById('skin-equip-modal');
+  skinEquipModal?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    closeSkinEquipConfigurator();
+  });
   tutorialSkipModal?.addEventListener('click', event => {
     if (event.target === tutorialSkipModal) closeTutorialSkipDialog();
   });
@@ -11992,10 +12021,14 @@ function getProfileAvatarChoices() {
       });
     }
   }
-  // ISt cuenta como Rewamp en el perfil: sus tres evoluciones llevan el selector de efectos.
-  // No se duplica la imagen: si la evolución ya tiene avatar, solo se le marca como Rewamp.
+  // ISt cuenta como Rewamp en el perfil. EVO1 y EVO3 se admiten al obtener la familia;
+  // EVO2 es exclusiva de cuentas que hayan canjeado al menos un código válido.
   if (gameState.debugState === 'unlocked' || isTowerOwned(IST_EFFECT_FAMILY)) {
-    ['ISt', 'Thundervolt_ISt', 'Corecharger_ISt'].forEach(type => {
+    const istProfileTypes = ['ISt', 'Corecharger_ISt'];
+    if (gameState.debugState === 'unlocked' || Object.values(gameState.usedCodes || {}).some(Boolean)) {
+      istProfileTypes.splice(1, 0, 'Thundervolt_ISt');
+    }
+    istProfileTypes.forEach(type => {
       const existing = avatars.find(avatar => avatar.id === `glob:${type}`);
       if (existing) {
         existing.rewampFamily = IST_EFFECT_FAMILY;
@@ -13416,7 +13449,11 @@ function drawShop() {
     const otherNewSkinIds = [
       'astrorb_set', 'crystal_bombot', 'cuby_bombot', 'pyce_morph', 'dreams_set',
       'froggy_set', 'pumpking_set', 'skelebones_set', 'wicked_set', 'ducky_rewamp_set', 'snowglob_set',
-      'ducky_rgb_sr', 'rewamped_black_set', 'black_rgb_sr', PERSONALIZABLE_BOMBOT_SKIN_ID
+      'ducky_rgb_sr', 'rewamped_black_set', 'black_rgb_sr', PERSONALIZABLE_BOMBOT_SKIN_ID,
+      // Lista de Indeseables: deben aparecer también en el filtro "Nuevas" cuando se obtienen.
+      'candycane_set', 'gingerbread_set', 'castle_set', 'pain_to_paint_set', 'christmas_tree_set',
+      'rewamp_white_set', 'rewamp_pink_set',
+      'present_black_set', 'present_blue_set', 'present_red_set', 'present_yellow_set'
     ];
     const storeUnlockableIds = [...new Set([
       ...missionSkinIds,
@@ -13555,7 +13592,7 @@ function drawShop() {
 
         const buyable = isUnlocked ? true : (skin.type === 'free' ? false : canBuy);
         const skinAction = isUnlocked
-          ? `equipSkin('${family}', '${skin.id}')`
+          ? `requestSkinEquip('${family}', '${skin.id}')`
           : (skin.type === 'free' ? '' : `buySkin('${family}', '${skin.id}', ${skin.cost})`);
 
         el.innerHTML = `
@@ -13764,7 +13801,7 @@ function drawShop() {
           } else {
             // Once purchased or unlocked, a skin is owned regardless of its original price.
             btnText = isEquipped ? (currentLanguage === 'es' ? 'Desequipar' : 'Unequip') : translate('equip_btn');
-            onclickAction = isEquipped ? `equipSkin('${family}', 'default')` : `equipSkin('${family}', '${skin.id}')`;
+            onclickAction = `requestSkinEquip('${family}', '${skin.id}')`;
             canBuy = true;
 
             el.innerHTML = `
@@ -13934,11 +13971,13 @@ function drawEquipShop(container) {
     { type: 'Worker_Glob', unlocked: isTowerOwned('Worker_Glob') },
     { type: 'Balloon_Glob', unlocked: isTowerOwned('Balloon_Glob') },
     { type: 'Streamer_Glob', unlocked: isTowerOwned('Streamer_Glob') },
-    { type: 'Bomb_Glob', unlocked: isTowerOwned('Bomb_Glob') }
+    { type: 'Bomb_Glob', unlocked: isTowerOwned('Bomb_Glob') },
+    { type: 'ISt', unlocked: isTowerOwned('ISt'), req: 'naughty' },
+    { type: 'Obsidian_Granate', unlocked: isTowerOwned('Granate'), req: 'naughty' }
   ];
 
   // ── Filtros de Equipación ──
-  const NEW_TOWERS = ['Bomb_Glob', 'Worker_Glob', 'Balloon_Glob', 'Streamer_Glob', 'Sprout_Glob', 'Old_Glob'];
+  const NEW_TOWERS = ['Bomb_Glob', 'Worker_Glob', 'Balloon_Glob', 'Streamer_Glob', 'Sprout_Glob', 'Old_Glob', 'ISt', 'Obsidian_Granate'];
   window.activeEquipFilter = window.activeEquipFilter || 'all';
 
   const filterBar = document.createElement('div');
@@ -13994,6 +14033,7 @@ function drawEquipShop(container) {
       else if (item.req === 'challenge') reqText = 'Desafío/Challenge';
       else if (item.req === 'shop') reqText = 'Tienda/Shop';
       else if (item.req === 'urban') reqText = 'Urban / Pass';
+      else if (item.req === 'naughty') reqText = currentLanguage === 'en' ? 'Naughty List' : 'Lista de Indeseables';
       btnHTML = `<button class="meta-buy-btn" disabled style="background:#95a5a6;">🔒 ${reqText}</button>`;
     }
 
@@ -14034,6 +14074,153 @@ function buyGTack(family, pyCost, dpCost) {
   }
 }
 
+let pendingSkinEquipConfig = null;
+let skinEquipReturnFocus = null;
+
+function getSkinFamilies(skinId) {
+  return Object.entries(SKINS_DATA)
+    .filter(([family, skins]) => !['Global', 'Recolors'].includes(family) &&
+      Array.isArray(skins) && skins.some(skin => skin.id === skinId))
+    .map(([family]) => family);
+}
+
+function getSkinFamilyLabel(family, skin) {
+  const firstType = Object.keys(skin?.skins || {}).find(type => TOWER_TYPES[type]);
+  return firstType ? translate(TOWER_TYPES[firstType].name) : family;
+}
+
+function getSkinFamilyPreview(family, skin) {
+  const firstType = Object.keys(skin?.skins || {}).find(type => TOWER_TYPES[type]);
+  return skin?.skins?.[firstType] || Object.values(skin?.skins || {})[0] || IMAGE_PATHS.Omnipresent_Glob;
+}
+
+function skinFamilyHasConfigurableEffects(family, skinId) {
+  return getTowerEffectHostSkinId(family) === skinId && getTowerSkinEffectOptions(family).length > 1;
+}
+
+window.requestSkinEquip = function(family, skinId) {
+  if (gameState.mode === 'tutorial') {
+    showMessage(currentLanguage === 'en'
+      ? 'Skins are disabled during the tutorial.'
+      : 'Las skins están desactivadas durante el tutorial.', 'warning');
+    return;
+  }
+  if (skinId === 'default') return equipSkin(family, 'default');
+  const skin = SKINS_DATA[family]?.find(item => item.id === skinId);
+  if (!skin) return;
+  const families = getSkinFamilies(skinId);
+  const configurableEffects = families.some(target => skinFamilyHasConfigurableEffects(target, skinId));
+  if (families.length < 2 && !configurableEffects) {
+    const nextId = gameState.equippedSkins?.[family] === skinId ? 'default' : skinId;
+    return equipSkin(family, nextId);
+  }
+
+  pendingSkinEquipConfig = { sourceFamily: family, skinId, families };
+  skinEquipReturnFocus = document.activeElement;
+  const modal = document.getElementById('skin-equip-modal');
+  const title = document.getElementById('skin-equip-title');
+  const description = document.getElementById('skin-equip-description');
+  const options = document.getElementById('skin-equip-options');
+  if (!modal || !title || !description || !options) return;
+  title.textContent = translate('skin_equip_config_title', { skin: translate(skin.name) });
+  description.textContent = translate('skin_equip_config_desc');
+  document.getElementById('skin-equip-cancel').textContent = translate('skin_equip_cancel');
+  document.getElementById('skin-equip-apply').textContent = translate('skin_equip_apply');
+  modal.querySelector('.close-btn')?.setAttribute('aria-label', currentLanguage === 'en' ? 'Close' : 'Cerrar');
+  options.replaceChildren();
+
+  families.forEach(targetFamily => {
+    const targetSkin = SKINS_DATA[targetFamily]?.find(item => item.id === skinId);
+    if (!targetSkin) return;
+    const familyLabel = getSkinFamilyLabel(targetFamily, targetSkin);
+    const row = document.createElement('article');
+    row.className = 'skin-equip-family';
+    row.dataset.family = targetFamily;
+    const preview = document.createElement('img');
+    preview.className = 'skin-equip-family-preview';
+    preview.src = encodeURI(getSkinFamilyPreview(targetFamily, targetSkin));
+    preview.alt = familyLabel;
+    const main = document.createElement('div');
+    main.className = 'skin-equip-family-main';
+    const toggle = document.createElement('label');
+    toggle.className = 'skin-equip-family-toggle';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'skin-equip-family-checkbox';
+    checkbox.checked = gameState.equippedSkins?.[targetFamily] === skinId || targetFamily === family;
+    const toggleText = document.createElement('span');
+    toggleText.textContent = translate('skin_equip_family_label', { family: familyLabel });
+    toggle.append(checkbox, toggleText);
+    main.appendChild(toggle);
+
+    if (skinFamilyHasConfigurableEffects(targetFamily, skinId)) {
+      const effectLabel = document.createElement('label');
+      effectLabel.className = 'skin-equip-effect';
+      effectLabel.textContent = translate('skin_equip_effect_label', { family: familyLabel });
+      const select = document.createElement('select');
+      select.className = 'skin-equip-effect-select';
+      select.dataset.family = targetFamily;
+      const selectedEffect = gameState.towerSkinEffects?.[targetFamily] || 'original';
+      getTowerSkinEffectOptions(targetFamily).forEach(effectId => {
+        const option = document.createElement('option');
+        option.value = effectId;
+        option.textContent = getRewampEffectLabel(effectId);
+        option.selected = effectId === selectedEffect;
+        select.appendChild(option);
+      });
+      select.disabled = !checkbox.checked;
+      checkbox.addEventListener('change', () => { select.disabled = !checkbox.checked; });
+      effectLabel.appendChild(select);
+      main.appendChild(effectLabel);
+    }
+    row.append(preview, main);
+    options.appendChild(row);
+  });
+
+  modal.style.display = 'flex';
+  modal.querySelector('input, select, button')?.focus();
+};
+
+window.closeSkinEquipConfigurator = function() {
+  const modal = document.getElementById('skin-equip-modal');
+  if (modal) modal.style.display = 'none';
+  pendingSkinEquipConfig = null;
+  if (skinEquipReturnFocus && document.contains(skinEquipReturnFocus)) skinEquipReturnFocus.focus();
+  skinEquipReturnFocus = null;
+};
+
+window.applySkinEquipConfigurator = function() {
+  const config = pendingSkinEquipConfig;
+  const modal = document.getElementById('skin-equip-modal');
+  if (!config || !modal) return;
+  const selectedFamilies = [];
+  config.families.forEach(family => {
+    const row = modal.querySelector(`.skin-equip-family[data-family="${family}"]`);
+    const checked = Boolean(row?.querySelector('.skin-equip-family-checkbox')?.checked);
+    if (checked) {
+      const applied = equipSkin(family, config.skinId, { save: false, redraw: false, notify: false, recordEvent: false });
+      if (applied) selectedFamilies.push(family);
+      const effectSelect = row.querySelector('.skin-equip-effect-select');
+      if (applied && effectSelect && getTowerSkinEffectOptions(family).includes(effectSelect.value)) {
+        gameState.towerSkinEffects = { ...(gameState.towerSkinEffects || {}), [family]: effectSelect.value };
+        syncEffectToProfile(family, effectSelect.value);
+        gameState.towers.forEach(tower => {
+          if (tower.family === family) applyTowerEffects(tower.el, tower.type);
+        });
+        refreshFamilyTrapEffects(family);
+      }
+    } else if (gameState.equippedSkins?.[family] === config.skinId) {
+      equipSkin(family, 'default', { save: false, redraw: false, notify: false, recordEvent: false });
+    }
+  });
+  if (selectedFamilies.length) recordNaughtyListEvent('skin_equip', { id: config.skinId });
+  saveProgress();
+  if (currentShopTab === 'skins') drawShop();
+  if (document.getElementById('pass-modal')?.style.display === 'flex') drawPass();
+  showMessage(translate('appearance_updated'), 'success');
+  closeSkinEquipConfigurator();
+};
+
 function buySkin(family, skinId, cost) {
   const skin = SKINS_DATA[family].find(s => s.id === skinId);
   if (!skin) {
@@ -14057,7 +14244,7 @@ function buySkin(family, skinId, cost) {
     return;
   }
   if (gameState.unlockedSkins.includes(skinId)) {
-    equipSkin(family, skinId);
+    requestSkinEquip(family, skinId);
     return;
   }
   if (skin.duckpass_cost) {
@@ -14085,7 +14272,11 @@ function buySkin(family, skinId, cost) {
   }
 }
 
-function equipSkin(family, skinId) {
+function equipSkin(family, skinId, options = {}) {
+  const shouldSave = options.save !== false;
+  const shouldRedraw = options.redraw !== false;
+  const shouldNotify = options.notify !== false;
+  const shouldRecordEvent = options.recordEvent !== false;
   if (gameState.mode === 'tutorial') {
     showMessage(currentLanguage === 'en'
       ? 'Skins are disabled during the tutorial.'
@@ -14115,7 +14306,7 @@ function equipSkin(family, skinId) {
     return;
   }
   gameState.equippedSkins[family] = skinId;
-  recordNaughtyListEvent('skin_equip', { id: skinId });
+  if (shouldRecordEvent) recordNaughtyListEvent('skin_equip', { id: skinId });
   if (skin?.unlockCondition === 'all_profile_images' &&
       !gameState.unlockedSkins.includes(skin.id)) {
     gameState.unlockedSkins.push(skin.id);
@@ -14123,10 +14314,11 @@ function equipSkin(family, skinId) {
   gameState.towers.forEach(t => { if (t.family === family || family === 'Global') { t.el.style.backgroundImage = `url('${encodeURI(getTowerImage(t.type))}')`; applyTowerEffects(t.el, t.type); } });
   // Vallas: nueva imagen de la skin y el efecto actual de su Glob.
   refreshFamilyTrapEffects(family);
-  if (currentShopTab === 'skins') drawShop();
-  if (document.getElementById('pass-modal').style.display === 'flex') drawPass();
-  saveProgress();
-  showMessage(translate('appearance_updated'), 'success');
+  if (shouldRedraw && currentShopTab === 'skins') drawShop();
+  if (shouldRedraw && document.getElementById('pass-modal').style.display === 'flex') drawPass();
+  if (shouldSave) saveProgress();
+  if (shouldNotify) showMessage(translate('appearance_updated'), 'success');
+  return true;
 }
 
 function canAfford(u) { return u.type === 'pycoin' ? gameState.pycoins >= u.cost : gameState.duckPassCurrency >= u.cost; }
@@ -17208,6 +17400,37 @@ function activateGTack(t) {
           if (t.contagioTimer < 0) t.contagioTimer = 0;
         }
 
+        // Christmas Tree en la familia Marrón: reutiliza sus proyectiles como pulsos del aura.
+        // Son puramente visuales; la ralentización sigue siendo 10/20/30% y no hace daño.
+        if (t.family === 'Brown') {
+          const brownSkinId = gameState.equippedSkins?.Brown;
+          const brownSkin = SKINS_DATA.Brown?.find(skin => skin.id === brownSkinId);
+          const auraFxKey = brownSkin?.auraFx?.[t.type];
+          if (auraFxKey && NAUGHTY_EFFECTS[auraFxKey]) {
+            t.skinAuraFxTimer = Number.isFinite(t.skinAuraFxTimer) ? t.skinAuraFxTimer - dt : Math.random() * 0.5;
+            if (t.skinAuraFxTimer <= 0) {
+              const affected = gameState.enemies.filter(enemy =>
+                Math.hypot(enemy.x - t.x, enemy.y - t.y) <= (t.range || 120)
+              );
+              let fxX;
+              let fxY;
+              if (affected.length) {
+                const target = affected[Math.floor(Math.random() * affected.length)];
+                fxX = target.x;
+                fxY = target.y;
+              } else {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * Math.min(t.range || 120, 100);
+                fxX = t.x + Math.cos(angle) * radius;
+                fxY = t.y + Math.sin(angle) * radius;
+              }
+              const level = Math.max(1, getTowerEvolutionLevel(t.type));
+              spawnInstantBlast(fxX, fxY, NAUGHTY_EFFECTS[auraFxKey].file, 32 + level * 9);
+              t.skinAuraFxTimer = Math.max(0.9, 1.9 - level * 0.3);
+            }
+          }
+        }
+
         if (t.stunned > 0) { t.stunned -= dt; t.el.classList.add('stunned'); return; }
         t.el.classList.remove('stunned');
         if (t.family === 'Ducky_Glob' || t.type === 'Ducky_Glob' || t.type === 'Golden_Ducky_Glob') {
@@ -18700,8 +18923,12 @@ function activateGTack(t) {
       return;
     }
     gameState.globetines += e.reward;
-    // Christmas Tree (negra): suelta regalos (Globetines) al derrotar enemigos.
-    if (gameState.equippedSkins['Comet_Glob'] === 'christmas_tree_set' && Math.random() < 0.3) {
+    // Christmas Tree: cualquier familia que tenga equipada una skin con giftsOnKill activa
+    // una única tirada global (no se acumula por equiparla en Comet y Brown a la vez).
+    const christmasGiftActive = Object.entries(gameState.equippedSkins || {}).some(([family, skinId]) =>
+      SKINS_DATA[family]?.some(skin => skin.id === skinId && skin.giftsOnKill)
+    );
+    if (christmasGiftActive && Math.random() < 0.3) {
       const gift = 5 + Math.floor((gameState.wave || 1) * 0.5);
       gameState.globetines += gift;
       showEffect(e.x, e.y - 25, `🎁 +${gift}`, '#e74c3c');
