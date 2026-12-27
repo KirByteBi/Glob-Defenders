@@ -1045,8 +1045,49 @@ const PROFILE_ENEMY_VARIANT_GROUPS = [
   { canonical: 'AstrorbOrbe', types: ['AstrorbOrbe', 'AstrorbContenida', 'AstrorbTF', 'Crystalic_Orb'] },
   { canonical: 'NOeye_Pyce', types: ['NOeye_Pyce', 'NO_CrystEye_CB'] },
   { canonical: 'Monster', types: ['Monster', 'Cristalized_Monster'] },
-  { canonical: 'Leni_the_big_Hammer', types: ['Leni_the_big_Hammer', 'Lenistal'] }
+  { canonical: 'Leni_the_big_Hammer', types: ['Leni_the_big_Hammer', 'Lenistal'] },
+  { canonical: 'Ballsnow_1', types: ['Ballsnow_1', 'Ballsnow_2', 'Ballsnow_3', 'Ballsnow_4'] }
 ];
+
+// Enemigos que la enciclopedia muestra como UNA sola casilla: las bajas se suman entre todas
+// sus variantes y el detalle enseña un selector para verlas. (Bits y Bytes tienen su propio código.)
+const ENCYCLOPEDIA_ENEMY_GROUPS = [
+  { canonical: 'Spyware', types: ['Spyware', 'Spyware1', 'Spyware2', 'Spyware3'], variants: ['Spyware1', 'Spyware2', 'Spyware3'] },
+  { canonical: 'Ballsnow_1', types: ['Ballsnow_1', 'Ballsnow_2', 'Ballsnow_3', 'Ballsnow_4'], variants: ['Ballsnow_1', 'Ballsnow_2', 'Ballsnow_3', 'Ballsnow_4'] }
+];
+
+function getEncyclopediaEnemyGroup(type) {
+  return ENCYCLOPEDIA_ENEMY_GROUPS.find(group => group.types.includes(type)) || null;
+}
+
+// Bajas que cuentan para el marco de un enemigo (sumadas si pertenece a un grupo).
+function getEncyclopediaEnemyKills(type) {
+  const kills = gameState?.pycesKilled || {};
+  const group = getEncyclopediaEnemyGroup(type);
+  if (group) return group.types.reduce((sum, member) => sum + (kills[member] || 0), 0);
+  if (type.startsWith('Bit')) return ['BitY1', 'BitB4', 'BitG2', 'BitP3'].reduce((sum, b) => sum + (kills[b] || 0), 0);
+  if (type.startsWith('Byte')) return ['ByteGB1', 'ByteYP2', 'BytePG3', 'ByteYB4'].reduce((sum, b) => sum + (kills[b] || 0), 0);
+  return kills[type] || 0;
+}
+
+// Enemigos de contrato cuya descripción en la enciclopedia es la historia de su contrato.
+// Los que no aparecen aquí se buscan por goal.enemies y por las formas (forms) del contrato.
+const ENCYCLOPEDIA_CONTRACT_LORE_EXTRA = {
+  Pycestar: 'pycestar', OctoPyce: 'octopyce', Squid_Pyce: 'octopyce', Electratter: 'handspark'
+};
+
+function getEnemyContractLore(type) {
+  if (typeof NAUGHTY_LIST_CONTRACTS === 'undefined') return null;
+  for (const contract of NAUGHTY_LIST_CONTRACTS) {
+    const form = Array.isArray(contract.forms) ? contract.forms.find(item => item.enemy === type) : null;
+    if (form) return { contract, lore: form.lore };
+    if (ENCYCLOPEDIA_CONTRACT_LORE_EXTRA[type] === contract.id ||
+        (Array.isArray(contract.goal?.enemies) && contract.goal.enemies.includes(type))) {
+      return { contract, lore: contract.lore };
+    }
+  }
+  return null;
+}
 
 const BREAK_REMINDER_INTERVAL = 2 * 60 * 60 * 1000;
 const BREAK_REMINDERS = {
@@ -4069,6 +4110,7 @@ function loadProgress(username, allowLocalProgress = true) {
       }
       gameState.naughtyList = normalizeNaughtyListState(progress.naughtyList);
       applyNaughtyListRewards();
+      migrateNewYearCodeClaim();
       gameState.profileEffectSync = progress.profileEffectSync === true;
       gameState.unlockedSandbox = progress.unlockedSandbox === true;
       // Ataques del Personalizable Bombot. Los usos de la familia Bomb Glob se
@@ -6659,6 +6701,7 @@ function selectMode(mode) {
   }
 
   if (mode === 'tutorial') {
+    if (typeof contractOnTutorialStart === 'function') contractOnTutorialStart();
     setTutorialSkinsEnabled(true);
     setTutorialProgressionEnabled(true);
   } else if (tutorialEquippedSkinsBackup) {
@@ -8607,7 +8650,8 @@ function normalizeNaughtyListState(value) {
   const counters = {};
   Object.entries(source.counters && typeof source.counters === 'object' ? source.counters : {})
     .forEach(([id, count]) => {
-      if ((validIds.has(id) || id.startsWith('santa_')) && Number.isFinite(count) && count >= 0) counters[id] = Math.floor(count);
+      // 'ny_' = progreso interno de los contratos extra de Año Nuevo (objetos recogidos, pasos, interruptores).
+      if ((validIds.has(id) || id.startsWith('santa_') || id.startsWith('ny_')) && Number.isFinite(count) && count >= 0) counters[id] = Math.floor(count);
     });
   const seen = {};
   Object.entries(source.seen && typeof source.seen === 'object' ? source.seen : {})
@@ -8741,15 +8785,20 @@ function renderNaughtyListTab(grid, details) {
     const names = m.rewards.map(r => getNaughtyListText(r.name)).join(' · ');
     const status = reached ? translate('naughty_reward_unlocked') : translate('naughty_reward_locked');
     const debugNote = debugView && m.status !== 'ready' ? ` [debug] ${m.pendingReason}` : '';
-    const previews = m.rewards.flatMap(getNaughtyRewardPreviewImages);
-    const shown = previews.slice(0, 6);
-    const extra = previews.length - shown.length;
-    const thumbs = shown
-      .map(preview => `<img src="${encodeURI(preview.image)}" alt="${preview.label}" title="${preview.label}">`)
-      .join('') + (extra > 0 ? `<span class="naughty-node-more">+${extra}</span>` : '');
+    // Una fila por recompensa (familia o skin) con TODAS sus evoluciones, en orden.
+    const groups = m.rewards.map(reward => {
+      const rewardName = getNaughtyListText(reward.name);
+      const thumbs = getNaughtyRewardPreviewImages(reward)
+        .map((preview, index) => `<img src="${encodeURI(preview.image)}" alt="${preview.label} ${index + 1}" title="${preview.label} · EVO ${index + 1}">`)
+        .join('');
+      return `<div class="naughty-reward-group">
+          <span class="naughty-reward-name">${rewardName}</span>
+          <div class="naughty-reward-evos">${thumbs}</div>
+        </div>`;
+    }).join('');
     return `<div class="naughty-node${reached ? ' reached' : ''}" title="${m.at}: ${names} · ${status}${debugNote}">
         <span class="naughty-node-count">${m.at}</span>
-        <div class="naughty-node-rewards">${thumbs}</div>
+        <div class="naughty-node-rewards">${groups}</div>
       </div>`;
   }).join('');
 
@@ -8767,6 +8816,8 @@ function renderNaughtyListTab(grid, details) {
     </div>`;
 
   const detail = details.querySelector('#naughty-contract-detail');
+  const contractViews = {};
+  const contractForms = {};
 
   function showContract(contract) {
     grid.querySelectorAll('.almanac-btn').forEach(btn => btn.classList.remove('active'));
@@ -8781,13 +8832,67 @@ function renderNaughtyListTab(grid, details) {
     const debugNote = debugView && contract.status !== 'ready'
       ? `<p class="naughty-debug">[debug] ${contract.pendingReason}</p>`
       : '';
+    // Descripción (lore) o pista, a elección. Sin completar solo hay pista: la descripción
+    // revela el enemigo, igual que su nombre y su silueta.
+    if (!isDone) contractViews[contract.id] = 'hint';
+    const view = contractViews[contract.id] || (isDone ? 'lore' : 'hint');
+    const showingLore = isDone && view === 'lore';
+    // Enemigos de dos fases: sin completar solo existe la forma débil; al completarlo se puede
+    // alternar entre ambas, cada una con su descripción e imagen.
+    const forms = Array.isArray(contract.forms) && contract.forms.length > 1 ? contract.forms : null;
+    const formIndex = forms && isDone ? (contractForms[contract.id] || 0) : 0;
+    const form = forms ? forms[formIndex] : null;
+    const loreText = form ? form.lore : contract.lore;
+    const body = showingLore
+      ? `<p>${getNaughtyListText(loreText)}</p>`
+      : `<p><strong>${translate('naughty_hint_label')}:</strong> ${getNaughtyListText(contract.hint)}</p>`;
+    const formPreview = form && isDone
+      ? `<div class="naughty-form-preview"><img src="${encodeURI(form.image)}" alt="${getNaughtyListText(form.name)}"><span>${getNaughtyListText(form.name)}</span></div>`
+      : '';
+    const formButton = forms && isDone
+      ? `<button type="button" class="almanac-clue-toggle naughty-form-toggle">${translate('naughty_switch_form', { name: getNaughtyListText(forms[(formIndex + 1) % forms.length].name) })}</button>`
+      : '';
+    const tileImg = grid.children[index]?.querySelector('img');
+    if (tileImg && form && isDone) tileImg.src = encodeURI(form.image);
+    const toggleLabel = showingLore ? translate('naughty_show_hint') : translate('naughty_show_description');
+    const toggleButton = isDone
+      ? `<button type="button" class="almanac-clue-toggle naughty-view-toggle">${toggleLabel}</button>`
+      : `<p class="naughty-description-locked">🔒 ${translate('naughty_description_locked')}</p>`;
+    const stepNote = typeof getContractStepProgressText === 'function' ? getContractStepProgressText(contract.id) : '';
+    const collectiblesButton = contract.id === 'holyhot' && isDone && typeof isHolyhotCollectiblesOff === 'function'
+      ? `<button type="button" class="almanac-clue-toggle naughty-collectibles-toggle">${isHolyhotCollectiblesOff() ? translate('naughty_collectibles_on') : translate('naughty_collectibles_off')}</button>`
+      : '';
     detail.innerHTML = `
-      <h4>${contract.number}. ${isDone ? getNaughtyListText(contract.name) : translate('naughty_unknown')}</h4>
-      ${isDone
-        ? `<p>${getNaughtyListText(contract.lore)}</p>`
-        : `<p><strong>${translate('naughty_hint_label')}:</strong> ${getNaughtyListText(contract.hint)}</p>`}
+      <h4>${contract.number}. ${isDone ? getNaughtyListText(form ? form.name : contract.name) : translate('naughty_unknown')}</h4>
+      ${formPreview}
+      ${body}
+      ${stepNote ? `<p class="naughty-step-note">${stepNote}</p>` : ''}
       ${contractBar}
+      ${toggleButton}
+      ${formButton}
+      ${contract.extra && !isDone && typeof resetNewYearMechanisms === 'function'
+        ? `<button type="button" class="almanac-clue-toggle naughty-reset-mechanisms">${translate('naughty_reset_mechanisms')}</button>`
+        : ''}
+      ${collectiblesButton}
       ${debugNote}`;
+    detail.querySelector('.naughty-form-toggle')?.addEventListener('click', () => {
+      contractForms[contract.id] = (formIndex + 1) % forms.length;
+      showContract(contract);
+    });
+    detail.querySelector('.naughty-view-toggle')?.addEventListener('click', () => {
+      contractViews[contract.id] = showingLore ? 'hint' : 'lore';
+      showContract(contract);
+    });
+    detail.querySelector('.naughty-reset-mechanisms')?.addEventListener('click', () => {
+      if (!window.confirm(translate('naughty_reset_mechanisms_confirm'))) return;
+      resetNewYearMechanisms();
+      showMessage(translate('naughty_reset_mechanisms_done'), 'info');
+      showContract(contract);
+    });
+    detail.querySelector('.naughty-collectibles-toggle')?.addEventListener('click', () => {
+      toggleHolyhotCollectibles();
+      showContract(contract);
+    });
   }
 
   const first = NAUGHTY_LIST_CONTRACTS.find(contract => !state.completed.includes(contract.id));
@@ -9052,7 +9157,9 @@ function switchEncyclopediaTab(tab) {
       const OTROS_ENEMIES = Object.keys(ENEMY_TYPES).filter(k => !PYCES_ENEMIES.includes(k));
 
       let firstItem = null;
-      const HIDDEN_VARIANTS = ['NO_CrystEye_CB', 'AstrorbContenida', 'AstrorbTF', 'Spyware2', 'Spyware3', 'BitG2', 'BitP3', 'BitB4', 'ByteYP2', 'BytePG3', 'ByteYB4'];
+      // Variantes que no tienen casilla propia: se ven desde el selector de su grupo.
+      const HIDDEN_VARIANTS = ['NO_CrystEye_CB', 'AstrorbContenida', 'AstrorbTF', 'BitG2', 'BitP3', 'BitB4', 'ByteYP2', 'BytePG3', 'ByteYB4',
+        ...ENCYCLOPEDIA_ENEMY_GROUPS.flatMap(group => group.types.filter(member => member !== group.canonical))];
 
       const OG_ENEMIES = ['Stupid_Pyce', 'Pyce2', 'Guest_Pyce', 'Symbol_Pyce', 'Noob_Pyce', '4motions_Pyce', 'Flower_Pyce', '1x1x1x1_Pyce', 'NOeye_Pyce', 'MoonStar_Pyce', 'Stupid_GoldPyce', 'Mimic_Pyce', 'HoloPyce', 'Strechy_Pyce', 'Rebel_Pyce'];
       const ID_ENEMIES = ['Leni_the_big_Hammer', 'Monster', 'Cristalized_Monster', 'Lenistal', 'Crystal_Bombot', 'AstrorbOrbe', 'AstrorbContenida', 'AstrorbTF', 'Crystalic_Orb', 'Sharowd', 'NO_CrystEye_CB', 'Arky', 'CrystArky', 'ArkyVoid', 'Fireflies', 'Treeper', 'Big_Treeper', 'Stacked_Treepers', 'Baby_Shrum', 'Shrum', 'Old_Fungus', 'Spyware1', 'Spyware2', 'Spyware3', 'BitY1', 'BitG2', 'BitP3', 'BitB4', 'ByteYP2', 'BytePG3', 'ByteYB4', 'ByteGB1'];
@@ -9117,12 +9224,7 @@ function switchEncyclopediaTab(tab) {
         if (!firstItem) firstItem = type;
         const btn = document.createElement('div');
         btn.className = 'almanac-btn';
-        let killed = gameState.pycesKilled[type] || 0;
-        if (type === 'BitY1' || type.startsWith('Bit')) {
-          killed = ['BitY1', 'BitB4', 'BitG2', 'BitP3'].reduce((sum, b) => sum + (gameState.pycesKilled[b] || 0), 0);
-        } else if (type === 'ByteGB1' || type.startsWith('Byte')) {
-          killed = ['ByteGB1', 'ByteYP2', 'BytePG3', 'ByteYB4'].reduce((sum, b) => sum + (gameState.pycesKilled[b] || 0), 0);
-        }
+        const killed = getEncyclopediaEnemyKills(type);
 
         let imageToShow = e.image;
         if (killed === 0) {
@@ -9262,12 +9364,8 @@ function selectAlmanacItem(id, category) {
     else if (e.stunAbility) mechanicText = translate('mechanic_annoying');
 
     const target = typeof getPyceKillTarget === 'function' ? getPyceKillTarget(id) : 9999;
-    let killed = gameState.pycesKilled[id] || 0;
-    if (id.startsWith('Bit')) {
-      killed = ['BitY1', 'BitB4', 'BitG2', 'BitP3'].reduce((sum, b) => sum + (gameState.pycesKilled[b] || 0), 0);
-    } else if (id.startsWith('Byte')) {
-      killed = ['ByteGB1', 'ByteYP2', 'BytePG3', 'ByteYB4'].reduce((sum, b) => sum + (gameState.pycesKilled[b] || 0), 0);
-    }
+    // Bajas del grupo entero (Bits, Bytes, Spyware, Ballsnow) para la barra.
+    const killed = getEncyclopediaEnemyKills(id);
     const isMaxed = killed >= target;
     const progressBg = isMaxed ? 'rgba(255, 215, 0, 0.3)' : 'rgba(0,0,0,0.3)';
     const barWidth = Math.min(100, (killed / target) * 100);
@@ -9307,13 +9405,20 @@ function selectAlmanacItem(id, category) {
     if (e.timeAttackOnly && id !== 'GODs_Shadow' && killed === 0) {
       displayDesc = displayDesc.replace(/./g, '#');
     }
+    // Enemigos de la Lista de Indeseables: su descripción es la historia original del contrato
+    // (o la de su forma, si tiene dos fases). Sin derrotarlo ni completar el contrato, no se revela.
+    const contractLore = getEnemyContractLore(id);
+    if (contractLore && (killed > 0 || gameState.naughtyList?.completed?.includes(contractLore.contract.id))) {
+      displayDesc = getNaughtyListText(contractLore.lore);
+    }
 
     let variantsHTML = '';
-    if (id.startsWith('Bit') || id.startsWith('Byte') || id.startsWith('Spyware')) {
+    const encyclopediaGroup = getEncyclopediaEnemyGroup(id);
+    if (id.startsWith('Bit') || id.startsWith('Byte') || encyclopediaGroup) {
       let variants = [];
       if (id.startsWith('Bit')) variants = ['BitY1', 'BitB4', 'BitG2', 'BitP3'];
       else if (id.startsWith('Byte')) variants = ['ByteGB1', 'ByteYP2', 'BytePG3', 'ByteYB4'];
-      else if (id.startsWith('Spyware')) variants = ['Spyware1', 'Spyware2', 'Spyware3'];
+      else variants = encyclopediaGroup.variants;
 
       variantsHTML = `<div class="evo-list" style="justify-content:center; margin-top: 15px;">`;
       variants.forEach(v => {
@@ -9975,6 +10080,12 @@ function bindEvents() {
       return;
     }
 
+    // Códigos de los contratos de Año Nuevo (Calcecao/Stockoa y Socksnake). Ver navidad-contratos.js.
+    if (typeof redeemNewYearContractCode === 'function' && redeemNewYearContractCode(code)) {
+      input.value = '';
+      return;
+    }
+
     // Código de Año Nuevo: solo del 31/12 a finales de enero. Skin Castle Set, dos bordes y 270 PyCoins + 270 DuckPass.
     if (code === 'NEW-GLOBY-YEAR27') {
       if (!isNewYearCodeActive() && !isOwnerDebugUser()) {
@@ -9984,25 +10095,40 @@ function bindEvents() {
         input.value = '';
         return;
       }
-      gameState.pycoins += 270;
-      gameState.duckPassCurrency += 270;
-      if (!gameState.unlockedSkins.includes('castle_set')) gameState.unlockedSkins.push('castle_set');
+      // Quien lo canjeó con la versión antigua (solo posible con debug) ya recibió la moneda,
+      // el Castle Set y los bordes: ahora completa la colección con Hive Bee y el x2 de XP.
+      const legacyClaim = Boolean(gameState.usedCodes[NEW_YEAR_CODE_LEGACY_FLAG]);
+      if (!legacyClaim) {
+        gameState.pycoins += 270;
+        gameState.duckPassCurrency += 270;
+      }
+      ['castle_set', 'hive_bee_set'].forEach(skinId => {
+        if (!gameState.unlockedSkins.includes(skinId)) gameState.unlockedSkins.push(skinId);
+      });
       unlockProfileBorderReward('ny-fireworks');
       unlockProfileBorderReward('ny-cyan27');
       gameState.usedCodes[code] = true;
+      gameState.usedCodes[NEW_YEAR_CODE_V2_FLAG] = true;
       updateMetaUI();
       saveProgress();
       if (document.getElementById('profile-modal')?.style.display === 'flex') drawUserProfile();
-      showRewardModal(
-        currentLanguage === 'en' ? '🎆 Happy New Year!' : '🎆 ¡Feliz Año Nuevo!',
-        currentLanguage === 'en' ? 'You have unlocked:' : 'Has desbloqueado:',
-        [
+      const newYearItems = [
+        { image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Hive Bee Set (ISt.)/HiveGlobs_SKEVO2.png', label: { es: 'Hive Bee Set (skin de ISt)', en: 'Hive Bee Set (ISt skin)' } },
+        { image: 'Recursos/img/Tokens/CandyLove.png', label: { es: 'XP x2 del Pase de Invierno hasta el 6 de enero', en: 'x2 Winter Pass XP until January 6' } }
+      ];
+      if (!legacyClaim) {
+        newYearItems.unshift(
           { image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/RockTurretGlob_SKEVO1.png', label: { es: 'Castle Set (skin de Granate)', en: 'Castle Set (Garnet skin)' } },
           { border: 'ny-fireworks', label: { es: 'Borde Año Nuevo', en: 'New Year frame' } },
           { border: 'ny-cyan27', label: { es: 'Borde Año Nuevo 27', en: 'New Year 27 frame' } },
           { image: 'Recursos/img/Tokens/PyCoin.png', label: { es: '270 PyCoins', en: '270 PyCoins' } },
           { image: 'Recursos/img/Tokens/DuckPass.png', label: { es: '270 DuckPass', en: '270 DuckPass' } }
-        ]
+        );
+      }
+      showRewardModal(
+        currentLanguage === 'en' ? '🎆 Happy New Year!' : '🎆 ¡Feliz Año Nuevo!',
+        currentLanguage === 'en' ? 'You have unlocked:' : 'Has desbloqueado:',
+        newYearItems
       );
       input.value = '';
       return;
@@ -10654,6 +10780,8 @@ function addWinterPassXP(amount) {
   // Durante el evento, o siempre en modo debug (para poder probar el pase).
   if (!isWinterPassOpen()) return;
   const WINTER_PASS_MAX_LEVEL = WINTER_PASS_REWARDS.length; // 50
+  // Código NEW-GLOBY-YEAR27: XP x2 hasta el 6 de enero.
+  if (isNewYearXpBoostActive()) amount *= 2;
   gameState.winterPassXP = (gameState.winterPassXP || 0) + amount;
   let leveled = false;
   while (gameState.winterPassXP >= 100 && (gameState.winterPassLevel || 1) < WINTER_PASS_MAX_LEVEL) {
@@ -11099,6 +11227,20 @@ function drawWinterPass() {
   if (levelEl) levelEl.textContent = level;
   if (xpEl) xpEl.textContent = xp;
   if (fillEl) fillEl.style.width = `${Math.min(100, xp)}%`;
+  // Indicador "X2" verde y en movimiento mientras dure el bonus del código de Año Nuevo.
+  const levelContainer = document.querySelector('#winter-pass-info .pass-level-container');
+  let x2Badge = document.getElementById('winter-pass-x2');
+  if (!x2Badge && levelContainer) {
+    x2Badge = document.createElement('span');
+    x2Badge.id = 'winter-pass-x2';
+    x2Badge.className = 'winter-x2-badge';
+    x2Badge.textContent = 'X2';
+    levelContainer.prepend(x2Badge);
+  }
+  if (x2Badge) {
+    x2Badge.style.display = isNewYearXpBoostActive() ? '' : 'none';
+    x2Badge.title = translate('winter_pass_x2');
+  }
 
   const claimed = Array.isArray(gameState.winterPassClaimed) ? gameState.winterPassClaimed : [];
   WINTER_PASS_REWARDS.forEach(entry => {
@@ -11265,6 +11407,7 @@ function applyScale() {
     container.style.marginTop = '0';
     container.style.width = '';
     container.style.minHeight = '';
+    container.style.marginBottom = '';
     updateResponsiveGameLayout();
     return;
   }
@@ -11318,6 +11461,10 @@ function applyScale() {
     const margin = (availH - scaledHeight) / 2;
     container.style.marginTop = `${margin}px`;
   }
+  // transform no cambia el espacio que ocupa el layout: sin esto el body conserva
+  // la altura SIN escalar y aparece scroll vertical (el juego "no cabe").
+  // Se recorta el sobrante para que el documento mida lo mismo que lo que se ve.
+  container.style.marginBottom = `${-(cHeight - scaledHeight)}px`;
 }
 
 function updateBuffs() {
@@ -11435,7 +11582,39 @@ function updateMetaUI() {
 const NAUGHTY_FX_ROOT = NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/';
 
 // Torres ISt y Granate se desbloquean con los contratos completados (hitos 7 y 13).
+// El Present Set antiguo eran 4 skins sueltas (una por familia). Ahora es una sola skin
+// de la familia Verde ('present_set'): quien tuviera alguna conserva la nueva y se
+// desequipan los ids viejos para que ninguna familia quede con una skin inexistente.
+function migrateLegacyPresentSkins() {
+  if (!Array.isArray(gameState.unlockedSkins)) return;
+  // El Christmas Tree de Marrón antes compartía id con el de Negra. Quien ya tenía el set conserva
+  // también el de Marrón (y lo que llevara equipado); desde ahora se consigue con todos los contratos.
+  // Solo la primera vez (marcador 'ny_brown_checked'): quien lo consiga después necesita los 19 contratos.
+  const nyCounters = gameState.naughtyList?.counters;
+  if (nyCounters && !nyCounters.ny_brown_checked) {
+    nyCounters.ny_brown_checked = 1;
+    if (gameState.unlockedSkins.includes('christmas_tree_set') &&
+        !gameState.unlockedSkins.includes('christmas_tree_brown_set')) {
+      gameState.unlockedSkins.push('christmas_tree_brown_set');
+    }
+  }
+  if (gameState.equippedSkins?.Brown === 'christmas_tree_set') {
+    gameState.equippedSkins.Brown = 'christmas_tree_brown_set';
+  }
+  const hadLegacy = gameState.unlockedSkins.some(id => LEGACY_PRESENT_SKIN_IDS.includes(id));
+  if (hadLegacy) {
+    gameState.unlockedSkins = gameState.unlockedSkins.filter(id => !LEGACY_PRESENT_SKIN_IDS.includes(id));
+    if (!gameState.unlockedSkins.includes('present_set')) gameState.unlockedSkins.push('present_set');
+  }
+  Object.keys(gameState.equippedSkins || {}).forEach(family => {
+    if (LEGACY_PRESENT_SKIN_IDS.includes(gameState.equippedSkins[family])) {
+      gameState.equippedSkins[family] = 'default';
+    }
+  });
+}
+
 function applyNaughtyListRewards() {
+  migrateLegacyPresentSkins();
   const completedIds = gameState.naughtyList?.completed || [];
   // Emblemas de contratos ya completados (sin popup: el de completar ya se mostró al hacerlo).
   completedIds.forEach(id => { if (BADGES['naughty_' + id]) BADGES['naughty_' + id].unlocked = true; });
@@ -11449,8 +11628,10 @@ function applyNaughtyListRewards() {
       }
     });
   });
-  // Christmas Tree: todos los contratos + Pase de Invierno completo (nivel 50).
-  if (done >= NAUGHTY_LIST_CONTRACTS.length && (gameState.winterPassLevel || 1) >= 50 &&
+  // Christmas Tree (familia Negra): los contratos base + Pase de Invierno completo (nivel 50).
+  // Los extras de Año Nuevo no cuentan aquí: solo desbloquean New Globyear y el Christmas Tree de Marrón.
+  const baseDone = completedIds.filter(id => !NAUGHTY_LIST_CONTRACTS.find(contract => contract.id === id)?.extra).length;
+  if (baseDone >= NAUGHTY_LIST_BASE_CONTRACT_COUNT && (gameState.winterPassLevel || 1) >= 50 &&
       !gameState.unlockedSkins.includes(NAUGHTY_LIST_FINAL_REWARD.id)) {
     gameState.unlockedSkins.push(NAUGHTY_LIST_FINAL_REWARD.id);
   }
@@ -11532,17 +11713,88 @@ const GRANATE_RISE_TIME = 0.6;
 const GRANATE_FALL_TIME = 0.35;
 const GRANATE_RISE_HEIGHT = 220;
 
+// Efectos de meteorito de la skin equipada en la familia Granate (null = los de la familia base).
+function getGranateMeteorSkinFx() {
+  const equipped = gameState.equippedSkins?.Granate;
+  if (!equipped || equipped === 'default') return null;
+  return SKINS_DATA.Granate?.find(skin => skin.id === equipped)?.meteorFx || null;
+}
+
+// Opciones visuales de las bombas de la familia Marina. Con New Globyear (27) equipada
+// las bombas pasan a ser petardos: proyectil de cohete y explosión de colores al azar.
+function getMarineBombVisuals(defaultImage) {
+  const equipped = gameState.equippedSkins?.Pirate_Glob;
+  const skin = equipped && equipped !== 'default'
+    ? SKINS_DATA.Pirate_Glob?.find(s => s.id === equipped)
+    : null;
+  if (skin?.fireworksInsteadOfBombs) {
+    return {
+      image: skin.skins.Boat_S1,
+      explosionFilter: `hue-rotate(${Math.floor(Math.random() * 360)}deg) saturate(1.8) brightness(1.15)`
+    };
+  }
+  if (equipped === 'froggy_set') return { image: defaultImage, filter: 'hue-rotate(120deg) saturate(1.5)' };
+  return { image: defaultImage };
+}
+
+// Grietas negras en el suelo, dibujadas a mano alzada (trazo grueso y redondeado como
+// el resto del arte). Las skins sin grietas propias (Gingerbread) las reciben aquí.
+function createGranateGroundCracks(level) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '-60 -60 120 120');
+  const scale = [1, 1.1, 1.25][Math.min(3, Math.max(1, level)) - 1];
+  const size = 130 * scale;
+  svg.style.cssText = `position:absolute;left:50%;top:50%;width:${size}px;height:${size}px;transform:translate(-50%,-50%) rotate(${Math.floor(Math.random() * 360)}deg);overflow:visible;pointer-events:none;`;
+  const branches = 5 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < branches; i++) {
+    let angle = (i / branches) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+    let r = 12 + Math.random() * 4;
+    let d = `M ${(Math.cos(angle) * r).toFixed(1)} ${(Math.sin(angle) * r).toFixed(1)}`;
+    const segments = 2 + Math.floor(Math.random() * 2);
+    for (let s = 0; s < segments; s++) {
+      angle += (Math.random() - 0.5) * 0.9;
+      r += 12 + Math.random() * 10;
+      d += ` L ${(Math.cos(angle) * r).toFixed(1)} ${(Math.sin(angle) * r).toFixed(1)}`;
+    }
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#000');
+    path.setAttribute('stroke-width', String(4 + Math.random() * 1.5));
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
+// Crea la casilla de lava del impacto y devuelve su elemento (se retira al apagarse el fuego).
+function createGranateFireTile(x, y, level, skinFx) {
+  const tile = document.createElement('div');
+  const tileFile = skinFx ? NAUGHTY_EFFECTS[skinFx.puddle].file : NAUGHTY_EFFECTS['granate_tile_' + level].file;
+  tile.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:80px;height:80px;transform:translate(-50%,-50%);opacity:0.9;z-index:4;pointer-events:none;`;
+  if (skinFx?.granateGroundCracks) tile.appendChild(createGranateGroundCracks(level));
+  const puddle = document.createElement('div');
+  puddle.style.cssText = `position:absolute;inset:0;background:url('${encodeURI(tileFile)}') center/contain no-repeat;`;
+  tile.appendChild(puddle);
+  document.getElementById('map')?.appendChild(tile);
+  return tile;
+}
+
 function launchGranateMeteor(tower, target) {
   const map = document.getElementById('map');
   if (!map) return;
   const level = Math.min(3, Math.max(1, getTowerEvolutionLevel(tower.type)));
+  const skinFx = getGranateMeteorSkinFx();
+  const projectileKey = skinFx?.projectile?.[level] || 'granate_proj_' + level;
   const el = document.createElement('div');
   el.className = 'granate-meteor';
-  el.style.cssText = `position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);background:url('${encodeURI(NAUGHTY_EFFECTS['granate_proj_' + level].file)}') center/contain no-repeat;z-index:30;pointer-events:none;`;
+  el.style.cssText = `position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);background:url('${encodeURI(NAUGHTY_EFFECTS[projectileKey].file)}') center/contain no-repeat;z-index:30;pointer-events:none;`;
   map.appendChild(el);
   gameState.granateMeteors = gameState.granateMeteors || [];
   gameState.granateMeteors.push({
-    x: target.x, y: target.y, phase: 'rise', t: 0, el, tower, level,
+    x: target.x, y: target.y, phase: 'rise', t: 0, el, tower, level, skinFx,
     damage: tower.damage, fireTime: tower.fireTime || 4, fireDps: tower.fireDps || 12
   });
 }
@@ -11568,16 +11820,12 @@ function updateGranateEffects(dt) {
             e.nonIExDamage = true;
           }
         });
-        const tile = document.createElement('div');
-        tile.style.cssText = `position:absolute;left:${m.x}px;top:${m.y}px;width:80px;height:80px;transform:translate(-50%,-50%);background:url('${encodeURI(NAUGHTY_EFFECTS['granate_tile_' + m.level].file)}') center/contain no-repeat;opacity:0.9;z-index:4;pointer-events:none;`;
-        document.getElementById('map')?.appendChild(tile);
+        const tile = createGranateFireTile(m.x, m.y, m.level, m.skinFx);
         gameState.granateFires = gameState.granateFires || [];
         gameState.granateFires.push({ x: m.x, y: m.y, ttl: m.fireTime, dps: m.fireDps, el: tile, tower: m.tower });
         if (gameState.duckgrades.dg_Granate) {
           // Infierno controlado: una segunda casilla de lava junto al impacto.
-          const extra = document.createElement('div');
-          extra.style.cssText = `position:absolute;left:${m.x + 55}px;top:${m.y}px;width:80px;height:80px;transform:translate(-50%,-50%);background:url('${encodeURI(NAUGHTY_EFFECTS['granate_tile_' + m.level].file)}') center/contain no-repeat;opacity:0.9;z-index:4;pointer-events:none;`;
-          document.getElementById('map')?.appendChild(extra);
+          const extra = createGranateFireTile(m.x + 55, m.y, m.level, m.skinFx);
           gameState.granateFires.push({ x: m.x + 55, y: m.y, ttl: m.fireTime, dps: m.fireDps, el: extra, tower: m.tower });
         }
         m.el.remove();
@@ -12095,8 +12343,25 @@ function getProfileAvatarChoices() {
       defaultEffect: 'original'
     });
   });
+  // Enemigos de contrato con dos fases (Cand/Candsthom, Bunny/Madbid): al completar el
+  // contrato se pueden usar las dos imágenes. Son de evento: solo en diciembre y enero.
+  if (isDebugUnlocked() || isNaughtyListActive()) {
+    const completedContracts = gameState.naughtyList?.completed || [];
+    NAUGHTY_LIST_CONTRACTS.forEach(contract => {
+      if (!Array.isArray(contract.forms) || contract.forms.length < 2) return;
+      if (!isDebugUnlocked() && !completedContracts.includes(contract.id)) return;
+      contract.forms.forEach((form, index) => {
+        const id = `enemy:contract-${contract.id}-${index + 1}`;
+        if (avatars.some(avatar => avatar.id === id)) return;
+        avatars.push({ id, label: getNaughtyListText(form.name), image: form.image });
+      });
+    });
+  }
   getUniqueProfileEnemies().forEach(({ type, image, types }) => {
     if (types.some(isChristmasEnemyType) && !isChristmasEventActive()) return;
+    // Enemigos de evento navideño de los contratos: solo en diciembre y enero.
+    if (types.some(enemyType => ENEMY_TYPES[enemyType]?.eventOnly === 'christmas') &&
+        !isNaughtyListActive() && !isDebugUnlocked()) return;
     if (!types.some(isProfileEnemyFramed)) return;
     avatars.push({
       id: `enemy:${type}`,
@@ -13488,9 +13753,9 @@ function drawShop() {
       'froggy_set', 'pumpking_set', 'skelebones_set', 'wicked_set', 'ducky_rewamp_set', 'snowglob_set',
       'ducky_rgb_sr', 'rewamped_black_set', 'black_rgb_sr', PERSONALIZABLE_BOMBOT_SKIN_ID,
       // Lista de Indeseables: deben aparecer también en el filtro "Nuevas" cuando se obtienen.
-      'candycane_set', 'hive_bee_set', 'gingerbread_set', 'castle_set', 'pain_to_paint_set', 'christmas_tree_set',
+      'candycane_set', 'hive_bee_set', 'gingerbread_set', 'castle_set', 'pain_to_paint_set', 'christmas_tree_set', 'christmas_tree_brown_set',
       'rewamp_white_set', 'rewamp_pink_set',
-      'present_black_set', 'present_blue_set', 'present_red_set', 'present_yellow_set'
+      'present_set', 'new_globyear_set'
     ];
     const storeUnlockableIds = [...new Set([
       ...missionSkinIds,
@@ -13709,6 +13974,9 @@ function drawShop() {
       function getUnlockConditionText(skinId, condition) {
         if (skinId === 'mimic_set') return currentLanguage === 'es' ? '🎁 Derrota a un Mimic Pyce Especial' : '🎁 Defeat a Special Mimic Pyce';
         if (skinId === 'pyce_morph') return currentLanguage === 'es' ? '🎁 Recompensa Secreta' : '🎁 Secret Reward';
+        if (condition === 'naughty_newyear' || condition === 'naughty_all') return currentLanguage === 'es'
+          ? '🎆 Se obtiene completando todos los contratos de la Lista de Indeseables, incluidos los extras de Año Nuevo'
+          : '🎆 Unlocked by completing every Naughty List contract, including the New Year extras';
         if (condition === 'naughty_granate') return currentLanguage === 'es'
           ? '📜 Se obtiene junto con la familia Granate (contrato 13 de la Lista de Indeseables)'
           : '📜 Unlocked together with the Garnet family (Naughty List contract 13)';
@@ -13722,8 +13990,8 @@ function drawShop() {
           ? '📜 Completa los 13 contratos y el Pase de Invierno (nivel 50)'
           : '📜 Complete all 13 contracts and the Winter Pass (level 50)';
         if (condition === 'code_hive_bee') return currentLanguage === 'es'
-          ? '🔑 Canjea el código de Hive Bee Set'
-          : '🔑 Redeem the Hive Bee Set code';
+          ? '🔑 Canjea el código de Año Nuevo (31 de diciembre a finales de enero)'
+          : '🔑 Redeem the New Year code (December 31 to the end of January)';
         if (condition === 'advent_calendar') return currentLanguage === 'es'
           ? '🎄 Recompensa del Calendario de Adviento'
           : '🎄 Advent Calendar reward';
@@ -14661,6 +14929,7 @@ function placeTower(spotId, type) {
 
   el.onclick = (e) => { e.stopPropagation(); selectTower(tower); };
   gameState.towers.push(tower);
+  if (typeof contractOnTowerPlaced === 'function') contractOnTowerPlaced(tower);
   if (tower.isSummoner) {
     spawnBoat(tower);
     tower.summonCooldown = { Boat_S1: 3.5, Boat_S2: 3, Boat_S3: 2.5, Boat_S4: 2 }[tower.summonType] || 3;
@@ -15059,6 +15328,7 @@ function activateGTack(t) {
   }
 
   function sellTower(tower) {
+    if (typeof contractOnTowerSold === 'function') contractOnTowerSold();
     if (gameState.mode === 'tutorial' &&
         gameState.tutorialStage !== 'waves' &&
         (gameState.tutorialStage !== 'sell_green' ||
@@ -15789,7 +16059,8 @@ function activateGTack(t) {
       }
 
       // 3. Jefes Finales Universales
-      if (wave === maxWaves && mode !== 'infinito') {
+      // La oleada extra de un contrato (Madbid, OctoPyce) va después del jefe y no lo repite.
+      if (wave === maxWaves && mode !== 'infinito' && gameState.contractExtraWave !== wave) {
          isBossWave = true;
          if (mapKey === 'gelatin_lake') {
             if (mode === 'facil') isBossWave = false; 
@@ -15800,6 +16071,8 @@ function activateGTack(t) {
             if (mode === 'facil') isBossWave = false;
             else if (mode === 'corrupto') bossesToSpawn.push('ArkyVoid');
             else if (mode === 'antiNormal') bossesToSpawn.push('CrystArky');
+            // Contrato Socksnake: con sus pasos hechos, sustituye a Arky en Normal y Difícil.
+            else if (typeof isSocksnakeReady === 'function' && isSocksnakeReady(mode)) bossesToSpawn.push('Socksnake');
             else bossesToSpawn.push('Arky');
          } else if (mapKey === 'sunlight_seaside') {
             if (mode === 'corrupto') bossesToSpawn.push('GlitchKeeper');
@@ -17851,9 +18124,9 @@ function activateGTack(t) {
                 shoot(bombShooter, attackTarget, {
                   damage: dmg * (useIexGlob ? 2 : 1.25),
                   projectile: 'tumble_bomb',
-                  image: 'Recursos/img/Proyectiles/Proyectil_Bomba.png',
                   boatBomb: true,
-                  bombType: specialType
+                  bombType: specialType,
+                  ...getMarineBombVisuals('Recursos/img/Proyectiles/Proyectil_Bomba.png')
                 });
               }
             }
@@ -18109,10 +18382,7 @@ function activateGTack(t) {
                 if (isSpecial) {
                   b.normalShotsCount = 0;
                   const bombProjectileImage = 'Recursos/img/Proyectiles/Proyectil_Bomba.png';
-                  let pOpts = { image: bombProjectileImage, boatBomb: true, bombType: specialType };
-                  if (gameState.equippedSkins['Pirate_Glob'] === 'froggy_set') {
-                    pOpts.filter = 'hue-rotate(120deg) saturate(1.5)';
-                  }
+                  let pOpts = { boatBomb: true, bombType: specialType, ...getMarineBombVisuals(bombProjectileImage) };
                   shoot({
                     x: b.x, y: b.y, damage: specialDmg, speed: 2, projectile: 'tumble_bomb',
                     family: b.shooter.family, type: b.shooter.type, aoe: true
@@ -18708,7 +18978,8 @@ function activateGTack(t) {
   }
 
   function getPyceKillTarget(type) {
-    if (type === 'Spyware') return 150;
+    // Spyware (y sus 3 variantes) es un solo grupo: las bajas se suman entre todas.
+    if (type === 'Spyware' || type.startsWith('Spyware')) return 350;
     if (type.startsWith('Bit')) return 560;
     if (type.startsWith('Byte')) return 500;
     const targets = {
@@ -18737,9 +19008,34 @@ function activateGTack(t) {
       'Festive_Pyce': 550, 'ToyBomb_Pyce': 350, 'SnowCapsule_Pyce': 350,
       'Elf_Pyce': 250, 'Giftbox_Pyce': 250,
       'NOsense_Pyce': 3, 'NOIRrupt_Pyce': 3,
-      'Puz_Zle': 200, 'Puz': 250, 'Zle': 250, 'Wingel_Pyce': 250
+      'Puz_Zle': 200, 'Puz': 250, 'Zle': 250, 'Wingel_Pyce': 250,
+      // Sunlight Seaside (Leafy Beach Party): misma escala por vida que el resto.
+      'Ren': 500, 'Thunren': 350, 'Renibig': 225,
+      'Treeper': 400, 'Big_Treeper': 250, 'Stacked_Treepers': 150,
+      'Baby_Shrum': 500, 'Shrum': 400, 'Old_Fungus': 5,
+      'Pysh': 450, 'Clown_Pysh': 300,
+      'PhantKeeper': 5, 'GlitchKeeper': 3, 'DarkSpirit': 3, 'Bushi_Brella': 3,
+      // Lista de Indeseables. La mayoría solo aparece hasta completar su contrato, así que
+      // basta con derrotarlos una vez. Ballsnow es un grupo (las 4 bolas suman entre sí).
+      'Ballsnow_1': 4, 'Ballsnow_2': 4, 'Ballsnow_3': 4, 'Ballsnow_4': 4,
+      'DJ_Pyce': 3, 'Builder_Pyce': 6, 'Elfster': 1, 'House_Pyce': 1,
+      'Squid_Pyce': 1, 'OctoPyce': 1, 'Pycestar': 3, 'Handspark': 1, 'Electratter': 15,
+      'Pyramid_Pyce': 1, 'Pytter': 1,
+      // Contratos extra de Año Nuevo.
+      'Bunny_Pyce': 1, 'Madbid_Pyce': 1, 'GoldenYear_Pyce27': 1, 'MeltCube_Pyce': 1,
+      'Pycenguin': 1, 'Holyhot_Pyce': 1, 'Socksnake': 1
     };
-    return targets[type] || 9999;
+    if (targets[type]) return targets[type];
+    // Red de seguridad para enemigos futuros: objetivo por vida (nunca 9999).
+    const enemy = ENEMY_TYPES[type];
+    if (!enemy) return 9999;
+    if (enemy.boss) return 3;
+    const hp = enemy.health || 0;
+    if (hp >= 1500) return 5;
+    if (hp >= 700) return 50;
+    if (hp >= 300) return 225;
+    if (hp >= 150) return 300;
+    return 450;
   }
   window._getPyceKillTarget = getPyceKillTarget;
   window._isEnemyFramed = function(type) {
@@ -18752,7 +19048,7 @@ function activateGTack(t) {
       return ['ByteGB1', 'ByteYP2', 'BytePG3', 'ByteYB4']
         .reduce((sum, byte) => sum + (gameState.pycesKilled[byte] || 0), 0) >= getPyceKillTarget(type);
     }
-    return (gameState.pycesKilled[type] || 0) >= getPyceKillTarget(type);
+    return getEncyclopediaEnemyKills(type) >= getPyceKillTarget(type);
   };
 
   function checkPyceMorphUnlock() {
@@ -19060,6 +19356,7 @@ function activateGTack(t) {
     const previousKills = gameState.pycesKilled[e.type] || 0;
     gameState.pycesKilled[e.type] = previousKills + 1;
     recordNaughtyListEvent('enemy_kill', { enemyType: e.type, tutorialOk: true });
+    if (typeof contractOnEnemyDefeated === 'function') contractOnEnemyDefeated(e);
     // Pase de invierno: ganar XP al derrotar enemigos (solo durante el evento).
     if (typeof addWinterPassXP === 'function') {
       addWinterPassXP(getWinterPassXPForEnemy(e));
@@ -19168,7 +19465,8 @@ function activateGTack(t) {
   function getRandomizerEnemyKeys() {
     return Object.keys(ENEMY_TYPES).filter(key => {
       const enemy = ENEMY_TYPES[key];
-      return enemy && enemy.image && !enemy.isCrystallized && !enemy.astrorbGroup;
+      // Los enemigos de evento (contratos navideños) no entran en el randomizer.
+      return enemy && enemy.image && !enemy.isCrystallized && !enemy.astrorbGroup && !enemy.eventOnly;
     });
   }
 
@@ -19810,6 +20108,7 @@ function activateGTack(t) {
 
   function endGame(victory = false) {
     if (multiplayerSpectator) return;
+    if (typeof contractOnRunEnded === 'function') contractOnRunEnded(victory);
     setPauseSaveActionsVisible(false);
     gameState.gameOver = true;
     gameState.paused = false;
@@ -20442,6 +20741,24 @@ function activateGTack(t) {
     } else if (currentStoryTab === 'logs') {
       if (currentLanguage === 'es') {
         container.innerHTML = `
+        <h3 style="color:#00e5ff;">📋 Historial de Actualizaciones (GlD V6.1-3 — NEW YEAR'S CONTRACTS · THE END OF XMAS)</h3>
+        <p style="color:#ffd84a;">La navidad se despide a lo grande. La <strong>Lista de Indeseables</strong> recibe <strong>6 contratos extra de Año Nuevo</strong> (del 14 al 19) y el año 2027 llega con su propio set.</p>
+        <h4>Novedades del Parche:</h4>
+        <ul>
+          <li>📜 <strong style="color:#00e5ff;">Contratos extra</strong>: Bunny/Madbid Pyce, Golden Year Pyce27, Meltcube Pyce, Pycenguin, Calcecao Pyce y Socksnake. Algunos piden visitar varios mapas, recoger objetos o incluso escribir un código en mitad de una partida.</li>
+          <li>🎆 <strong style="color:#00e5ff;">New Globyear (27) Set</strong>: nueva skin de la familia Marina. Invoca fuegos artificiales en vez de barcos y su G-Tack lanza petardos en lugar de bombas.</li>
+          <li>🎄 <strong>Christmas Tree para la familia Marrón</strong>: ahora es un set propio con tres formas (EVO1, EVO2 y EVO3). Junto al New Globyear Set, se consigue completando <strong>todos</strong> los contratos, extras incluidos. El Christmas Tree de la familia Negra sigue siendo exclusivo de los 13 contratos y el Pase de Invierno.</li>
+          <li>🎁 <strong>Present Glob</strong>: ahora es una sola skin de la familia Verde con sus cuatro evoluciones (rojo, amarillo, azul y negro). Si tenías alguna de las antiguas, se te ha cambiado por la nueva.</li>
+          <li>🍪 <strong>Gingerbread</strong>: meteoritos propios (galleta, casa de jengibre y casa-bomba) y un charco de lava con grietas en el suelo.</li>
+          <li>🔁 <strong>Enemigos de dos fases</strong>: Cand/Candsthom y Bunny/Madbid. Siempre se ve primero la forma débil; al completar el contrato puedes alternar entre ambas, leer sus dos descripciones y usarlas como imagen de perfil (solo en diciembre y enero).</li>
+          <li>📖 <strong>Descripción o pista</strong>: en los contratos completados, un botón alterna entre la historia del enemigo y su pista.</li>
+          <li>🏅 <strong>Hitos</strong>: las recompensas de cada hito enseñan todas sus evoluciones.</li>
+          <li>🛟 <strong>Plan B</strong>: perder una partida deshace lo que activaste en ella (los objetos de Calcecao se quedan en tu inventario). Si algo se atasca, cada contrato extra tiene un botón para desactivar sus mecanismos.</li>
+        </ul>
+        <p style="color:#ffd84a; font-size:0.9rem;">🎆 Código de Año Nuevo: <strong>NEW-GLOBY-YEAR27</strong> (del 31 de diciembre a finales de enero). Da el Castle Set (Granate), el <strong>Hive Bee Set</strong> (ISt), dos bordes, 270 PyCoins, 270 DuckPass y <strong style="color:#2ecc71;">XP x2 del Pase de Invierno hasta el 6 de enero</strong>.</p>
+        <p style="color:#aaa; font-size:0.82rem; font-style:italic;">Si ya lo habías canjeado antes, recibes 2027 DuckPass y puedes canjearlo una vez más para completar la colección con el Hive Bee Set.</p>
+        <p style="color:#8fd0ff; font-size:0.85rem;">🕵️ Hay más códigos escondidos: uno lo lleva Santa Pyce como subtítulo, y otro se esconde en los créditos de POP... pero solo se ve si intentas copiarlo.</p>
+
         <h3 style="color:#ff6f91;">📋 Historial de Actualizaciones (GlD V6.1-2 — FROZEN CALENDAR CHRISTMAS · GlD Christmas PART 2)</h3>
         <p style="color:#8fd0ff;">Llega la segunda parte de la navidad. Del 15 de diciembre a finales de enero se abre la <strong>Lista de Indeseables</strong>: una serie de contratos sobre Pyces navideños que se completan jugando.</p>
         <h4>Novedades del Parche:</h4>
@@ -20659,6 +20976,24 @@ function activateGTack(t) {
       `;
       } else {
         container.innerHTML = `
+        <h3 style="color:#00e5ff;">📋 Update Logs (GlD V6.1-3 — NEW YEAR'S CONTRACTS · THE END OF XMAS)</h3>
+        <p style="color:#ffd84a;">The holidays say goodbye in style. The <strong>Naughty List</strong> gets <strong>6 extra New Year contracts</strong> (14 to 19), and 2027 arrives with its own set.</p>
+        <h4>Patch Notes:</h4>
+        <ul>
+          <li>📜 <strong style="color:#00e5ff;">Extra contracts</strong>: Bunny/Madbid Pyce, Golden Year Pyce27, Meltcube Pyce, Pycenguin, Stockoa Pyce and Socksnake. Some ask you to visit several maps, collect items or even type a code in the middle of a match.</li>
+          <li>🎆 <strong style="color:#00e5ff;">New Globyear (27) Set</strong>: a new Marine family skin. It summons fireworks instead of boats, and its G-Tack throws firecrackers instead of bombs.</li>
+          <li>🎄 <strong>Christmas Tree for the Brown family</strong>: now its own set with three forms (EVO1, EVO2 and EVO3). Together with the New Globyear Set, it is unlocked by completing <strong>every</strong> contract, extras included. The Black family's Christmas Tree stays exclusive to the 13 contracts and the Winter Pass.</li>
+          <li>🎁 <strong>Present Glob</strong>: now a single Green family skin with its four evolutions (red, yellow, blue and black). If you had any of the old ones, it has been swapped for the new one.</li>
+          <li>🍪 <strong>Gingerbread</strong>: its own meteors (cookie, gingerbread house and house-bomb) and a lava puddle with cracks in the ground.</li>
+          <li>🔁 <strong>Two-phase enemies</strong>: Cand/Candsthom and Bunny/Madbid. You always see the weak form first; once the contract is done you can switch between both, read both descriptions and use them as profile pictures (December and January only).</li>
+          <li>📖 <strong>Description or hint</strong>: on completed contracts, a button switches between the enemy's story and its hint.</li>
+          <li>🏅 <strong>Milestones</strong>: each milestone's rewards now show all their evolutions.</li>
+          <li>🛟 <strong>Plan B</strong>: losing a match undoes what you activated in it (Stockoa's items stay in your inventory). If something gets stuck, every extra contract has a button to disable its mechanisms.</li>
+        </ul>
+        <p style="color:#ffd84a; font-size:0.9rem;">🎆 New Year code: <strong>NEW-GLOBY-YEAR27</strong> (December 31 to the end of January). It gives the Castle Set (Garnet), the <strong>Hive Bee Set</strong> (ISt), two frames, 270 PyCoins, 270 DuckPass and <strong style="color:#2ecc71;">x2 Winter Pass XP until January 6</strong>.</p>
+        <p style="color:#aaa; font-size:0.82rem; font-style:italic;">If you had already redeemed it, you get 2027 DuckPass and can redeem it once more to complete your collection with the Hive Bee Set.</p>
+        <p style="color:#8fd0ff; font-size:0.85rem;">🕵️ More codes are hidden: Santa Pyce carries one as a subtitle, and another hides in POP's credits... but you only see it if you try to copy it.</p>
+
         <h3 style="color:#ff6f91;">📋 Update Logs (GlD V6.1-2 — FROZEN CALENDAR CHRISTMAS · GlD Christmas PART 2)</h3>
         <p style="color:#8fd0ff;">The second part of the holidays has arrived. From December 15 to the end of January, the <strong>Naughty List</strong> opens: a set of contracts about Christmas Pyces that you complete by playing.</p>
         <h4>Patch Notes:</h4>
@@ -21324,6 +21659,36 @@ function isNewYearCodeActive(date = new Date()) {
   const { month, day } = getAdventCalendarDate(date);
   if (month === 11) return day >= 31;
   return month === 0;
+}
+
+// Marcadores en usedCodes: v2 = canjeado con las recompensas nuevas; legacy = canjeado con la
+// versión antigua y ya compensado (2027 DuckPass), que puede volver a canjearlo una vez.
+const NEW_YEAR_CODE = 'NEW-GLOBY-YEAR27';
+const NEW_YEAR_CODE_V2_FLAG = 'NEW-GLOBY-YEAR27@v2';
+const NEW_YEAR_CODE_LEGACY_FLAG = 'NEW-GLOBY-YEAR27@legacy';
+
+function migrateNewYearCodeClaim() {
+  const used = gameState.usedCodes || (gameState.usedCodes = {});
+  if (!used[NEW_YEAR_CODE] || used[NEW_YEAR_CODE_V2_FLAG] || used[NEW_YEAR_CODE_LEGACY_FLAG]) return;
+  used[NEW_YEAR_CODE_LEGACY_FLAG] = true;
+  delete used[NEW_YEAR_CODE];
+  gameState.duckPassCurrency = (gameState.duckPassCurrency || 0) + 2027;
+  saveProgress();
+  setTimeout(() => showRewardModal(
+    currentLanguage === 'en' ? '🎆 The New Year code has changed' : '🎆 El código de Año Nuevo ha cambiado',
+    currentLanguage === 'en'
+      ? 'You had already redeemed NEW-GLOBY-YEAR27. As compensation you get the following, and you can redeem it once more to get the Hive Bee Set (ISt) and x2 Winter Pass XP:'
+      : 'Ya habías canjeado NEW-GLOBY-YEAR27. Como compensación recibes lo siguiente, y puedes volver a canjearlo una vez para conseguir el Hive Bee Set (ISt) y XP x2 del Pase de Invierno:',
+    [{ image: 'Recursos/img/Tokens/DuckPass.png', label: { es: '2027 DuckPass', en: '2027 DuckPass' } }]
+  ), 1200);
+}
+
+// XP x2 del Pase de Invierno: con el código canjeado, del 31 de diciembre al 6 de enero.
+function isNewYearXpBoostActive(date = new Date()) {
+  if (!gameState?.usedCodes?.[NEW_YEAR_CODE]) return false;
+  if (isDebugUnlocked()) return true;
+  const { month, day } = getAdventCalendarDate(date);
+  return (month === 11 && day >= 31) || (month === 0 && day <= 6);
 }
 
 // Ventana de recompensas: enseña cada cosa conseguida con su imagen, su borde o su número.

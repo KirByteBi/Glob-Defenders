@@ -11,8 +11,10 @@ Recursos/**/*.pdf
 # Ignorar instrucciones internas de moderación y despliegue
 Modelo/supabase/README.md
 
-# Ignorar documento de diseño interno de la misión Across the Time
+# Ignorar documentos de diseño internos (misión Across the Time y contratos de Año Nuevo)
+ATT-BIGUPD.txt
 ATT BIGUPD.txt
+Glob Defenders \[NEW YEAR\].txt
 
 # Ignorar archivos temporales de sistema
 Thumbs.db

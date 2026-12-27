@@ -1483,6 +1483,8 @@ const DUCKPASS_WINTER_EFFECTS = {
 //         'pending' = falta implementar enemigo o mecánica (pendingReason, solo se ve en debug).
 // goal.event: evento que suma progreso. hint: pista vaga en silueta (sin spoilers).
 const NAUGHTY_LIST_ROOT = 'Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/Enemigos contratados/';
+// Contratos extra de Año Nuevo (14-19): sus enemigos viven en otra carpeta.
+const NAUGHTY_NY_ENEMY_ROOT = NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'New Year/Enemigos/');
 const NAUGHTY_LIST_CONTRACTS = [
   {
     id: 'ballsnow', number: 1, image: NAUGHTY_LIST_ROOT + 'Ballsnow (1).png',
@@ -1501,7 +1503,16 @@ const NAUGHTY_LIST_CONTRACTS = [
     status: 'ready', pendingReason: ''
   },
   {
-    id: 'cand', number: 3, image: NAUGHTY_LIST_ROOT + 'Candsthom.png',
+    id: 'cand', number: 3, image: NAUGHTY_LIST_ROOT + 'Cand (RW).png',
+    // Dos fases: sale primero Cand (débil); al completar el contrato se ven y usan Cand y Candsthom.
+    forms: [
+      { image: NAUGHTY_LIST_ROOT + 'Cand (RW).png',
+        name: { es: 'Cand', en: 'Cand' },
+        lore: { es: 'Cand es una vela solitaria buscada constantemente por alguien desconocido desde hace años.', en: 'Cand is a lonely candle that someone unknown has been searching for, for years.' } },
+      { image: NAUGHTY_LIST_ROOT + 'Candsthom.png',
+        name: { es: 'Candsthom', en: 'Candsthom' },
+        lore: { es: 'Candsthom es el fantasma de Cand, derritiéndose y ardiendo de odio, liberado posiblemente para no dejar vivo a quien lo busca, con un calor que probablemente no hará ninguna gracia a los Globs.', en: 'Candsthom is Cand\'s ghost, melting and burning with hatred, possibly released so that no one who seeks it survives, with a heat that will surely not please the Globs.' } }
+    ],
     name: { es: 'Cand / Candsthom', en: 'Cand / Candsthom' },
     hint: { es: 'Quema cinco velas en Sunlight Seaside, con fuego.', en: 'Burn five candles on Sunlight Seaside, with fire.' },
     lore: { es: 'Cand es una vela solitaria buscada constantemente por alguien desconocido desde hace años. Candsthom es el fantasma de Cand, derritiéndose y ardiendo de odio, liberado posiblemente para no dejar vivo a quien lo busca, con un calor que probablemente no hará ninguna gracia a los Globs.', en: 'Cand is a lonely candle that someone unknown has been searching for, for years. Candsthom is Cand\'s ghost, melting and burning with hatred, possibly released so that no one who seeks it survives, with a heat that will surely not please the Globs.' },
@@ -1584,11 +1595,76 @@ const NAUGHTY_LIST_CONTRACTS = [
     id: 'santa_pyce', number: 13, image: NAUGHTY_LIST_ROOT + 'Santa Pyce (RW).png',
     name: { es: 'Santa Pyce', en: 'Santa Pyce' },
     hint: { es: 'Elf Pyce enmarcado y regalos en Frosty Extremo.', en: 'Framed Elf Pyce and gifts in Frosty Extreme.' },
-    lore: { es: 'Este Papá Noel Pyce fue secuestrado por NOsense cuando aún vivía en Techspawn y ahora es una celebridad un tanto cansada de fingir que es el señor de la Navidad... ¡porque no lo es! Para mantener su fachada y su reputación en lo más alto, acaba esclavizando en parte a Elf Pyces, aunque solo se le conozca por eso.', en: 'This Santa Pyce was kidnapped by NOsense while still living in Techspawn, and is now a celebrity somewhat tired of pretending to be the lord of Christmas... because he is not! To keep his facade and reputation at the top, he ends up partly enslaving Elf Pyces, though he is only known for that.' },
+    lore: { es: 'Este Papá Noel Pyce fue secuestrado por NOsense cuando aún vivía en Techspawn y ahora es una celebridad un tanto cansada de fingir que es el señor de la Navidad... ¡porque no lo es! Para mantener su fachada y su reputación en lo más alto, acaba esclavizando en parte a Elf Pyces, aunque solo se le conozca por eso.<br><small><em>THE-SANTA\'S-SOLDIER</em></small>', en: 'This Santa Pyce was kidnapped by NOsense while still living in Techspawn, and is now a celebrity somewhat tired of pretending to be the lord of Christmas... because he is not! To keep his facade and reputation at the top, he ends up partly enslaving Elf Pyces, though he is only known for that.<br><small><em>THE-SANTA\'S-SOLDIER</em></small>' },
     goal: { type: 'santa_quest', event: 'santa_quest', target: 1 },
     status: 'pending', pendingReason: 'Faltan los regalos clicables de Frosty Christmas Extremo (7 rojos, 3 verdes, 6 azules).'
+  },
+
+  // ===== Contratos extra de Año Nuevo (THE END OF XMAS) =====
+  // Completarlos todos (con los 13 anteriores) da la skin New Globyear (27) y Christmas Tree de Marrón.
+  // Mecánicas en Controlador/navidad-contratos.js. Los ids internos no cambian aunque el nombre visible sí.
+  {
+    id: 'bunny_madbid', number: 14, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'BunnyPyce1.png',
+    name: { es: 'Bunny Pyce / Madbid Pyce', en: 'Bunny Pyce / Madbid Pyce' },
+    hint: { es: 'Gelatin Lake: haz algo provocador, como colocar Globs instantáneos o vender varios Globs de golpe. Tras el jefe, hay visita extra.', en: 'Gelatin Lake: do something provocative, like placing instant Globs or dumping several Globs at once. After the boss, an extra visitor arrives.' },
+    lore: { es: 'Bunny Pyce: un Pyce conejo algo simple, que salta y camina con despreocupación... pero con un núcleo bien travieso detrás. Derrotarlo no te hará mejor persona, sino más bien al contrario... Y recuerda a alguien que una vez revivió de la tumba para aparecer en Bitlands.<br><br>Madbid Pyce: las travesuras, la determinación o el hecho de hacerle daño han despertado en él su microchip travieso, que amenaza no solo con romper su carcasa, sino con acabar contigo cueste lo que cueste... Antes iban en manada, pero ahora solo queda uno... Podría ser por la caza de ese dichoso chip.', en: 'Bunny Pyce: a rather simple Pyce rabbit, one that hops and walks about with a carefree air, yet it harbors a truly mischievous core. Defeating it won\'t make you a better person, quite the opposite, in fact... And it brings to mind someone who once rose from the grave to appear in Bitlands.<br><br>Madbid Pyce: mischief, determination, or perhaps the act of harming him has awakened his "mischievous microchip", one that threatens not only to shatter his outer casing but also to finish you off, no matter the cost. They used to travel in a pack, but now only one remains... perhaps because of the hunt for that wretched chip.' },
+    // Un solo enemigo con dos fases: siempre sale primero la forma débil (Bunny). Al completar el
+    // contrato se pueden ver y usar (imagen de perfil) las dos, con un botón para alternarlas.
+    forms: [
+      { enemy: 'Bunny_Pyce', image: NAUGHTY_NY_ENEMY_ROOT + 'BunnyPyce1.png',
+        name: { es: 'Bunny Pyce', en: 'Bunny Pyce' },
+        lore: { es: 'Un Pyce conejo algo simple, que salta y camina con despreocupación... pero con un núcleo bien travieso detrás. Derrotarlo no te hará mejor persona, sino más bien al contrario... Y recuerda a alguien que una vez revivió de la tumba para aparecer en Bitlands.', en: 'A rather simple Pyce rabbit, one that hops and walks about with a carefree air, yet it harbors a truly mischievous core. Defeating it won\'t make you a better person, quite the opposite, in fact... And it brings to mind someone who once rose from the grave to appear in Bitlands.' } },
+      { enemy: 'Madbid_Pyce', image: NAUGHTY_NY_ENEMY_ROOT + 'BunnyPyce2.png',
+        name: { es: 'Madbid Pyce', en: 'Madbid Pyce' },
+        lore: { es: 'Las travesuras, la determinación o el hecho de hacerle daño han despertado en él su microchip travieso, que amenaza no solo con romper su carcasa, sino con acabar contigo cueste lo que cueste... Antes iban en manada, pero ahora solo queda uno... Podría ser por la caza de ese dichoso chip.', en: 'Mischief, determination, or perhaps the act of harming him has awakened his "mischievous microchip", one that threatens not only to shatter his outer casing but also to finish you off, no matter the cost. They used to travel in a pack, but now only one remains... perhaps because of the hunt for that wretched chip.' } }
+    ],
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Madbid_Pyce'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'golden_year', number: 15, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'GoldenYearPyceThe27.png',
+    name: { es: 'Golden Year Pyce27', en: 'Golden Year Pyce27' },
+    hint: { es: 'Se cuela entre los Pyces corrientes: días impares, festivos y fines de semana, de diciembre de 2026 a enero de 2027.', en: 'It sneaks in among ordinary Pyces: odd days, holidays and weekends, from December 2026 to January 2027.' },
+    lore: { es: 'Los años pasan y este Pyce siempre va a la moda, o al menos los últimos días de diciembre y los primeros de enero... Su caso es particular, ya que solo se lo ve en 2027 y aunque se deja ver también en diciembre del 26, bueno, es un Pyce curioso, ya que es tradición que aparezca un elemento así cada año nuevo.', en: 'The years go by, and this Pyce is always in style—or at least during the final days of December and the first days of January... It\'s a unique case, as it only appears in 2027, though it can also be spotted in December of 2026. It\'s quite a curious Pyce, given that it\'s become a tradition for something like this to show up every New Year.' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['GoldenYear_Pyce27'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'meltcube', number: 16, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'MeltCube Pyce.png',
+    name: { es: 'Meltcube Pyce', en: 'Meltcube Pyce' },
+    hint: { es: 'Refresca con jabón dos cubitos derritiéndose en Aridez Escalofriante (Fácil o Normal), gana la partida y busca el cubo cerca de tu base en Frosty Christmas.', en: 'Refresh two melting ice cubes with soap in Spine-Chilling Aridity (Easy or Normal), win the match and find the cube near your base in Frosty Christmas.' },
+    lore: { es: 'Si ves uno de estos Pyces rondando, lo mejor será que le des algo de frío para ayudarlo, o quemarlo si eres alguien de corazón frío. Encontrarlo ya de por sí es difícil porque no aguantan mucho tiempo en lugares calientes...', en: 'If you spot one of these Pyces wandering around, it\'s best to offer it some cold to help it out, or, if you\'re cold-hearted, burn it instead. Finding one is difficult enough as it is, since they can\'t last very long in hot places...' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['MeltCube_Pyce'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'pycenguin', number: 17, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'Penguin Pyce.png',
+    name: { es: 'Pycenguin', en: 'Pycenguin' },
+    hint: { es: 'Frosty Christmas, con algo navideño equipado, a partir de la oleada 15.', en: 'Frosty Christmas, with something festive equipped, from wave 15 onwards.' },
+    lore: { es: '… Creo que sobran las palabras, especialmente teniendo en cuenta que Bombot puede vestirse como uno. Aun así, este Pyce adora resbalarse con su azulada panza y nos recuerda que pueden haber Pyces que soportan el agua y el frío de manera perfecta... o casi, recordemos que los Pyces son ordenadores.<br><br>Llegó desde Techspawn, el planeta de islas aisladas donde cada Pyce aprende a sobrevivir en su propio trozo de tierra. En la suya solo había hielo y mar, así que aprendió a nadar entre témpanos antes que a caminar, y desde entonces cualquier sitio con nieve le parece su casa.', en: '… I think no more needs to be said, especially considering that Bombot can dress up as one. Even so, this Pyce loves to slide around on its bluish belly, reminding us that some Pyces can handle water and cold perfectly well... or almost perfectly, anyway, let\'s not forget that Pyces are, after all, computers.<br><br>It came from Techspawn, the planet of isolated islands where every Pyce learns to survive on its own patch of land. Its island held nothing but ice and sea, so it learned to swim between ice floes before it learned to walk, and ever since, anywhere with snow feels like home.' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Pycenguin'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    // Internamente sigue siendo "holyhot" (ids, claves y código); el nombre visible es otro para no repetir "sock".
+    id: 'holyhot', number: 18, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'HolyHot Pyce (NW1).png',
+    name: { es: 'Calcecao Pyce', en: 'Stockoa Pyce' },
+    hint: { es: 'Una taza en Urbanistic Road, un calcetín rojo en Sunlight Seaside y uno verde en Gelatin Lake. Luego, el código que Santa Pyce lleva de subtítulo.', en: 'A cup in Urbanistic Road, a red sock in Sunlight Seaside and a green one in Gelatin Lake. Then, the code Santa Pyce carries as a subtitle.' },
+    lore: { es: 'Un buen chocolate y una manta calentita definen este Pyce. Solía ser uno de los ayudantes de Santa Pyce junto a los Elf Pyces, pero tal y como se ve, desapareció de la faz de I.D... o eso se creyó hasta que se hizo este contrato en su búsqueda por el mismísimo Santa Pyce, que quiere reconciliarse con él y sus elfos tras su caza.', en: 'A good hot chocolate and a cozy, warm blanket define this Pyce. He used to be one of Santa Pyce\'s helpers, alongside the Elf Pyces, but, as you can see, he vanished from the face of I.D... Or so it was believed, until this contract was drawn up by Santa Pyce himself, who is now seeking to reconcile with him and his elves following their hunt.' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Holyhot_Pyce'], target: 1 },
+    status: 'ready', pendingReason: ''
+  },
+  {
+    id: 'socksnake', number: 19, extra: true, image: NAUGHTY_NY_ENEMY_ROOT + 'Socksnake (NW2).png',
+    name: { es: 'Socksnake', en: 'Socksnake' },
+    hint: { es: 'La reskin de POPguin o un código. Reúne los calcetines, enciende las antorchas de Aridez, activa el tutorial y busca en Urbanistic Road (Normal o Difícil).<br><small>Diseño original de "Sock Outlaw": POP.</small><span style="font-size:0;color:transparent;user-select:text;-webkit-user-select:text;"> Naughty-Iniciation </span>', en: 'The POPguin reskin or a code. Gather the socks, light the torches in Aridity, start the tutorial and look in Urbanistic Road (Normal or Hard).<br><small>Original "Sock Outlaw" design: POP.</small><span style="font-size:0;color:transparent;user-select:text;-webkit-user-select:text;"> Naughty-Iniciation </span>' },
+    lore: { es: 'Una serpiente que es un calcetín o parece ocultarse en uno, se hace pasar y cuando menos se lo esperan... ¡Pam! Mordisco y comida hecha, pero no suele acabar bien parado cuando lo intenta con un Pyce… Si este no está hecho de comida claro, dudo que exista algo así, aun así suele ser un buen tipo una vez lo conoces.<br><br><span style="color: yellow">Creado por POP (diseño original "Sock Outlaw") y redibujado por KirByte_Bi.</span><span style="font-size:0;color:transparent;user-select:text;-webkit-user-select:text;"> Código: Naughty-Iniciation </span>', en: 'A snake that perhaps just looks like a sock, or hides inside one, waits in disguise, and just when you least expect it... *Bam!* A bite, and the meal is served. But things rarely end well for the snake when it tries this on a Pyce... assuming the Pyce isn\'t actually made of food, though I doubt such a thing exists. Regardless, he\'s usually a decent fellow once you get to know him.<br><br><span style="color: yellow">Created by POP (original "Sock Outlaw" design) and redrawn by KirByte_Bi.</span><span style="font-size:0;color:transparent;user-select:text;-webkit-user-select:text;"> Code: Naughty-Iniciation </span>' },
+    goal: { type: 'enemy_kill', event: 'enemy_kill', enemies: ['Socksnake'], target: 1 },
+    status: 'ready', pendingReason: ''
   }
 ];
+// Contratos base (1-13): el Christmas Tree de la familia Negra sigue pidiendo solo estos + Pase de Invierno.
+const NAUGHTY_LIST_BASE_CONTRACT_COUNT = NAUGHTY_LIST_CONTRACTS.filter(contract => !contract.extra).length;
 
 // Recompensas por contratos completados (hitos de la barra amarilla).
 // image: vista previa de la recompensa (assets en Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Contratos navideños/).
@@ -1604,11 +1680,16 @@ const NAUGHTY_LIST_MILESTONES = [
     ], status: 'pending', pendingReason: 'La torre ISt ya existe; falta la skin Candycane en SKINS_DATA.' },
   { at: 11, rewards: [
       { type: 'skin', id: 'pain_to_paint_set', name: { es: 'Pain to Paint Set', en: 'Pain to Paint Set' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Pain to Paint set (gris)/Painter Artist Glob (EVO2).png' },
-      { type: 'skin', id: 'present_black_set', name: { es: 'Present Glob (negro)', en: 'Present Glob (black)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/BlacksentKirbGlobEVO1.png' }, { type: 'skin', id: 'present_blue_set', name: { es: 'Present Glob (azul)', en: 'Present Glob (blue)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/BluesentPyceGlobEVO1.png' }, { type: 'skin', id: 'present_red_set', name: { es: 'Present Glob (rojo)', en: 'Present Glob (red)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/RedsentGlobEVO1.png' }, { type: 'skin', id: 'present_yellow_set', name: { es: 'Present Glob (amarillo)', en: 'Present Glob (yellow)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/YellowsentCoalGlobEVO1.png' }
-    ], status: 'pending', pendingReason: 'Los sets Pain to Paint y Present aún no están registrados en SKINS_DATA.' },
+      { type: 'skin', id: 'present_set', name: { es: 'Present Glob', en: 'Present Glob' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Present set (verde)/RedsentGlobEVO1.png' }
+    ], status: 'ready', pendingReason: '' },
   { at: 13, rewards: [
       { type: 'tower', id: 'Obsidian_Granate', name: { es: 'Familia Granate', en: 'Garnet Family' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Obsidian Glob (EVO1).png' },
       { type: 'skin', id: 'gingerbread_set', name: { es: 'Gingerbread', en: 'Gingerbread' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png' }
+    ], status: 'ready', pendingReason: '' },
+  // Todos los contratos, extras de Año Nuevo incluidos.
+  { at: NAUGHTY_LIST_CONTRACTS.length, rewards: [
+      { type: 'skin', id: 'new_globyear_set', name: { es: 'New Globyear (27) Set', en: 'New Globyear (27) Set' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'New Year/Skins/27/27Glob_SKEVO1.png' },
+      { type: 'skin', id: 'christmas_tree_brown_set', name: { es: 'Christmas Tree (Marrón)', en: 'Christmas Tree (Brown)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/FestivedGlob_EVO1.png' }
     ], status: 'ready', pendingReason: '' }
 ];
 
@@ -1648,6 +1729,11 @@ const NAUGHTY_EFFECTS = {
   granate_tile_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Ignited Broken Obsidian (2.1).png' },
   granate_proj_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Falling Meteorite (3).png' },
   granate_tile_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Ataques/Kaboomteorite (3.1).png' },
+  // Gingerbread (Granate): meteoritos propios y charco de lava compartido por las 3 evoluciones.
+  ginger_proj_1: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/Meteoritos/CookieExplode-1.png' },
+  ginger_proj_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/Meteoritos/GingerExplode-2.png' },
+  ginger_proj_3: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/Meteoritos/GingerHouseNuke-3.png' },
+  ginger_puddle: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/Meteoritos/LavaPuddle-123.png' },
   // Christmas Tree: OrnamentalShot_1-2 (evos 1 y 2) y SupernamentShot_3-4 (evos 3 y 4).
   tree_proj_1_2: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/Ataques/OrnamentalShot_1-2.png' },
   tree_proj_3_4: { file: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/Ataques/SupernamentShot_3-4.png' }
@@ -1690,12 +1776,15 @@ SKINS_DATA.Comet_Glob.push(
 // La familia Marrón tiene tres formas: conserva las dos primeras imágenes y salta a la
 // forma final en Flower Glob. Comparte el desbloqueo y la pasiva de regalos, sin alterar
 // el daño, la velocidad ni las auras de ralentización de Sprout/Garden/Flower.
+// Desde los contratos de Año Nuevo es un set propio ('christmas_tree_brown_set'): se consigue completando
+// TODOS los contratos (extras incluidos) y usa EVO1, EVO2 y EVO3. El de la familia Negra ('christmas_tree_set')
+// sigue siendo exclusivo de los contratos base + Pase de Invierno.
 SKINS_DATA.Brown.push(
-  { id: 'christmas_tree_set', name: 'skin_christmas_tree_name', desc: 'skin_christmas_tree_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_final', giftsOnKill: true,
+  { id: 'christmas_tree_brown_set', name: 'skin_christmas_tree_brown_name', desc: 'skin_christmas_tree_brown_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_all', giftsOnKill: true,
     skins: {
       'Sprout_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/FestivedGlob_EVO1.png',
       'Garden_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/SmallTreeGlob_EVO2.png',
-      'Flower_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/ChristmasGlob_EVO4.png'
+      'Flower_Glob': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Christmas Tree (negra)/PineTreeGlob_EVO3.png'
     },
     // Los disparos se reutilizan como pulsos cosméticos del aura ralentizadora (sin daño).
     auraFx: { 'Sprout_Glob': 'tree_proj_1_2', 'Garden_Glob': 'tree_proj_1_2', 'Flower_Glob': 'tree_proj_3_4' } }
@@ -1752,6 +1841,22 @@ Object.assign(ENEMY_TYPES, {
   'Pytter': { name: 'enemy_Pytter_name', desc: 'enemy_Pytter_desc', health: 800, speed: 1.0, reward: 250, image: NAUGHTY_LIST_ROOT + 'Pytter.png', category: 'other' }
 });
 
+// Enemigos de los contratos extra de Año Nuevo. Holyhot_Pyce se muestra como "Stockoa/Calcecao Pyce".
+Object.assign(ENEMY_TYPES, {
+  'Bunny_Pyce': { name: 'enemy_Bunny_Pyce_name', desc: 'enemy_Bunny_Pyce_desc', health: 700, speed: 1.2, reward: 150, image: NAUGHTY_NY_ENEMY_ROOT + 'BunnyPyce1.png', enemyClass: 'medium', category: 'other' },
+  'Madbid_Pyce': { name: 'enemy_Madbid_Pyce_name', desc: 'enemy_Madbid_Pyce_desc', health: 2200, speed: 2.4, reward: 500, image: NAUGHTY_NY_ENEMY_ROOT + 'BunnyPyce2.png', enemyClass: 'tank', doubleLap: true, madbid: true, category: 'other' },
+  'GoldenYear_Pyce27': { name: 'enemy_GoldenYear_Pyce27_name', desc: 'enemy_GoldenYear_Pyce27_desc', health: 1200, speed: 1.0, reward: 700, image: NAUGHTY_NY_ENEMY_ROOT + 'GoldenYearPyceThe27.png', enemyClass: 'tank', category: 'other' },
+  'MeltCube_Pyce': { name: 'enemy_MeltCube_Pyce_name', desc: 'enemy_MeltCube_Pyce_desc', health: 600, speed: 0.8, reward: 220, image: NAUGHTY_NY_ENEMY_ROOT + 'MeltCube Pyce.png', enemyClass: 'medium', category: 'other' },
+  'Pycenguin': { name: 'enemy_Pycenguin_name', desc: 'enemy_Pycenguin_desc', health: 1500, speed: 1.3, reward: 350, image: NAUGHTY_NY_ENEMY_ROOT + 'Penguin Pyce.png', enemyClass: 'tank', category: 'other' },
+  'Holyhot_Pyce': { name: 'enemy_Holyhot_Pyce_name', desc: 'enemy_Holyhot_Pyce_desc', health: 1100, speed: 0.9, reward: 300, image: NAUGHTY_NY_ENEMY_ROOT + 'HolyHot Pyce (NW1).png', enemyClass: 'tank', category: 'other' },
+  // Sustituye a Arky en Urbanistic Road (Normal/Difícil) y borra Globs cada cierto tiempo.
+  'Socksnake': { name: 'enemy_Socksnake_name', desc: 'enemy_Socksnake_desc', health: 3000, speed: 0.5, reward: 1000, image: NAUGHTY_NY_ENEMY_ROOT + 'Socksnake (NW2).png', enemyClass: 'tank', boss: true, socksnakeEraser: true, category: 'other' }
+});
+// Enemigos de evento (Navidad: diciembre y enero). No entran en el randomizer y su imagen de
+// perfil solo se ofrece en esas fechas, una vez completado su contrato.
+['Bunny_Pyce', 'Madbid_Pyce', 'GoldenYear_Pyce27', 'MeltCube_Pyce', 'Pycenguin', 'Holyhot_Pyce', 'Socksnake']
+  .forEach(type => { ENEMY_TYPES[type].eventOnly = 'christmas'; });
+
 // Skin Gingerbread de la familia Granate: se desbloquea con el hito 13 (la torre Granate).
 // Evoluciones numeradas en su carpeta: EVO1 = Obsidian, EVO2 = Lava, EVO3 = Volcano.
 SKINS_DATA.Granate = [
@@ -1760,6 +1865,14 @@ SKINS_DATA.Granate = [
       'Obsidian_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png',
       'Lava_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerhouseGlob_EVO2.png',
       'Volcano_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/BurntGingerGlob_EVO3.png'
+    },
+    // Meteoritos propios (galleta, casa de jengibre y casa-bomba) y un único charco de lava
+    // (LavaPuddle-123) para las tres evoluciones. Este set no trae grietas en el suelo:
+    // las dibuja el juego bajo el charco (granateGroundCracks = true).
+    meteorFx: {
+      projectile: { 1: 'ginger_proj_1', 2: 'ginger_proj_2', 3: 'ginger_proj_3' },
+      puddle: 'ginger_puddle',
+      granateGroundCracks: true
     } }
 ];
 
@@ -1774,6 +1887,26 @@ SKINS_DATA.Granate.push({
     'Lava_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/TowerGlob_SKEVO2.png',
     'Volcano_Granate': NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Castle Set (Granate-NY27)/DuoCastleGlob_SKEVO3.png'
   }
+});
+
+// New Globyear (27) Set: skin de la familia Marina (Pirate_Glob) de los contratos de Año Nuevo.
+// SKEVO1-4 = Crew, PMate, Breath-King y Haunted Pirate. En vez de barcos invoca fuegos
+// artificiales (Boat_S1..S4 -> Mini, Medium, Big Round y Conetary UFO), y su G-Tack lanza
+// petardos en lugar de bombas.
+const NEW_YEAR_SKIN_ROOT = NAUGHTY_LIST_REWARDS_ROOT + 'New Year/Skins/27/';
+SKINS_DATA.Pirate_Glob.push({
+  id: 'new_globyear_set', name: 'skin_new_globyear_name', desc: 'skin_new_globyear_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_newyear',
+  skins: {
+    'Pirate_Glob': NEW_YEAR_SKIN_ROOT + '27Glob_SKEVO1.png',
+    'PMate_Glob': NEW_YEAR_SKIN_ROOT + '27DuckyGlob_SKEVO2.png',
+    'BreathKing_Glob': NEW_YEAR_SKIN_ROOT + '27OldGlob_SKEVO3.png',
+    'Haunted_Pirate_Glob': NEW_YEAR_SKIN_ROOT + '27CometGlob_SKEVO4.png',
+    'Boat_S1': NEW_YEAR_SKIN_ROOT + 'Summons/MiniFirework1.png',
+    'Boat_S2': NEW_YEAR_SKIN_ROOT + 'Summons/MediumFirework2.png',
+    'Boat_S3': NEW_YEAR_SKIN_ROOT + 'Summons/BigRoundFirework3.png',
+    'Boat_S4': NEW_YEAR_SKIN_ROOT + 'Summons/ConetaryUFO4.png'
+  },
+  fireworksInsteadOfBombs: true
 });
 
 // Rewamp Blanco (familia Blanca) y Rosa (familia Rosa): contrato 3, luego tienda de Frosty.
@@ -1794,13 +1927,16 @@ SKINS_DATA.Pink.push({
   }
 });
 
-// Present Glob Set: cuatro skins de una sola evolución, una por familia (negra, azul, roja y amarilla).
+// Present Glob Set: UNA sola skin de la familia Verde (Glob), con sus 4 evoluciones.
+// Los archivos se llaman todos "EVO1" y sus nombres son de torres de otras familias,
+// así que el orden es por diseño: rojo (simple) -> carbón -> azul (rayos) -> negro (la más elaborada).
 const PRESENT_ROOT = NAUGHTY_LIST_ROOT.replace('Enemigos contratados/', 'Skins de contrato/Present set (verde)/');
-SKINS_DATA.Comet_Glob.push({ id: 'present_black_set', name: 'skin_present_black_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
-  skins: { 'Comet_Glob': PRESENT_ROOT + 'BlacksentKirbGlobEVO1.png' } });
-SKINS_DATA.Soap_Glob.push({ id: 'present_blue_set', name: 'skin_present_blue_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
-  skins: { 'Soap_Glob': PRESENT_ROOT + 'BluesentPyceGlobEVO1.png' } });
-SKINS_DATA.Red_Glob.push({ id: 'present_red_set', name: 'skin_present_red_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
-  skins: { 'Red_Glob': PRESENT_ROOT + 'RedsentGlobEVO1.png' } });
-SKINS_DATA.Ducky_Glob.push({ id: 'present_yellow_set', name: 'skin_present_yellow_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
-  skins: { 'Ducky_Glob': PRESENT_ROOT + 'YellowsentCoalGlobEVO1.png' } });
+SKINS_DATA.Glob.push({ id: 'present_set', name: 'skin_present_name', desc: 'skin_present_desc', cost: 0, type: 'free', isSpecial: true, unlockCondition: 'naughty_contract',
+  skins: {
+    'Glob': PRESENT_ROOT + 'RedsentGlobEVO1.png',
+    'Poop_Glob': PRESENT_ROOT + 'YellowsentCoalGlobEVO1.png',
+    'Golden_Glob': PRESENT_ROOT + 'BluesentPyceGlobEVO1.png',
+    'Rainbow_Glob': PRESENT_ROOT + 'BlacksentKirbGlobEVO1.png'
+  } });
+// Ids antiguos (una skin por familia). Se migran a 'present_set' al cargar el progreso.
+const LEGACY_PRESENT_SKIN_IDS = ['present_black_set', 'present_blue_set', 'present_red_set', 'present_yellow_set'];

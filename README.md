@@ -470,6 +470,9 @@ developed it; POPLIO_30 granted KirByte_Bi the freedom to use them for Glob
 Defenders, so any I.D. resources without their own credits are also property of
 KirByte_Bi. The Monsters remain attributed to POP (POPLIO_30).
 
+**Socksnake** (New Year's contracts) was created by POP (original "Sock Outlaw"
+design and idea) and redrawn by KirByte_Bi. <sub>Naughty-Iniciation</sub>
+
 Thanks to everyone who plays, tests and supports Glob Defenders.
 
 And remember:

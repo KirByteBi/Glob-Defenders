@@ -9618,7 +9618,8 @@ body.sandbox-mode #auto-wave {
 /* Hitos: cuatro columnas bajo la barra */
 .naughty-nodes {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Hitos 3, 7, 11, 13 y "todos los contratos" (extras de Año Nuevo incluidos). */
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -9652,10 +9653,34 @@ body.sandbox-mode #auto-wave {
 
 .naughty-node-rewards {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    width: 100%;
+}
+
+/* Cada recompensa muestra todas sus evoluciones, sin recortar. */
+.naughty-reward-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+}
+
+.naughty-reward-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.1;
+    opacity: 0.9;
+}
+
+.naughty-reward-evos {
+    display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 4px;
-    min-height: 38px;
+    gap: 3px;
 }
 
 .naughty-node-rewards img {
@@ -10082,4 +10107,84 @@ body.tablet-landscape #game-ui {
 .profile-avatar-frame.estelar,
 .profile-border-swatch.estelar {
     overflow: visible;
+}
+
+/* ===== Contratos extra de Año Nuevo ===== */
+/* Forma elegida de un enemigo de dos fases (Cand/Candsthom, Bunny/Madbid). */
+.naughty-form-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 8px;
+}
+
+.naughty-form-preview img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 2px solid #c0392b;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.naughty-form-preview span {
+    font-weight: 700;
+}
+
+.naughty-step-note {
+    font-weight: 700;
+    color: #0b6e4f;
+}
+
+.naughty-description-locked {
+    font-size: 0.85rem;
+    opacity: 0.75;
+    font-style: italic;
+}
+
+.naughty-view-toggle,
+.naughty-form-toggle,
+.naughty-collectibles-toggle,
+.naughty-reset-mechanisms {
+    margin: 6px 6px 0 0;
+}
+
+/* Socksnake: todos los Globs multicolor (hue-rotate deja los perfilados negros intactos). */
+@keyframes socksnake-multicolor {
+    from { filter: hue-rotate(0deg) saturate(1.4); }
+    to { filter: hue-rotate(360deg) saturate(1.4); }
+}
+
+#map.socksnake-multicolor .tower {
+    animation: socksnake-multicolor 2.4s linear infinite;
+}
+
+/* Meltcube: cubito derritiéndose hasta que el jabón lo refresca. */
+@keyframes contract-melting {
+    0%, 100% { transform: translate(-50%, -50%) scale(1, 1); filter: hue-rotate(-20deg) brightness(1.1); }
+    50% { transform: translate(-50%, -45%) scale(1.08, 0.85); filter: hue-rotate(10deg) brightness(0.95); }
+}
+
+.contract-prop.contract-melting {
+    animation: contract-melting 1.6s ease-in-out infinite;
+}
+
+/* Pase de Invierno: "X2" verde en movimiento mientras dura el bonus de NEW-GLOBY-YEAR27. */
+@keyframes winter-x2-move {
+    0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); }
+    50% { transform: translateY(-5px) rotate(6deg) scale(1.12); }
+}
+
+.winter-x2-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    margin-bottom: 4px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #1e8449, #2ecc71);
+    color: #fff;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 12px rgba(46, 204, 113, 0.8);
+    animation: winter-x2-move 1.4s ease-in-out infinite;
 }
