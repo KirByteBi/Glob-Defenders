@@ -4111,6 +4111,7 @@ function loadProgress(username, allowLocalProgress = true) {
       gameState.naughtyList = normalizeNaughtyListState(progress.naughtyList);
       applyNaughtyListRewards();
       migrateNewYearCodeClaim();
+      maybeShowAdventFinalNotice();
       gameState.profileEffectSync = progress.profileEffectSync === true;
       gameState.unlockedSandbox = progress.unlockedSandbox === true;
       // Ataques del Personalizable Bombot. Los usos de la familia Bomb Glob se
@@ -10597,7 +10598,9 @@ function updateAdventCalendarClock(date = new Date()) {
     gameState.adventCalendar = calendar;
     saveProgress();
   }
-  return calendar.tamperedYears.includes(current.year);
+  // El 1 de enero también cuenta el año del calendario (el anterior).
+  return calendar.tamperedYears.includes(current.year) ||
+    calendar.tamperedYears.includes(getAdventFinalWindow(date).calendarYear);
 }
 
 function getAdventCalendarDays(collection, year) {
@@ -10652,6 +10655,41 @@ function unlockSantaWorkshopForCompletedCalendar(year) {
   return currentLanguage === 'en'
     ? 'Santa\'s Workshop unlocked!'
     : '¡Santa\'s Workshop desbloqueado!';
+}
+
+// Última apertura del Calendario de Adviento: el 31 de diciembre y el 1 de enero todos los
+// días pendientes se pueden reclamar GRATIS (sin ganar mapa ni pagar Duckpasses). El 1 de
+// enero sigue contando como el calendario del año anterior. Después se cierra hasta diciembre.
+function getAdventFinalWindow(date = new Date()) {
+  const { year, month, day } = getAdventCalendarDate(date);
+  // Con el modo debug activo la última apertura está siempre abierta, para poder probarla.
+  const active = (month === 11 && day === 31) || (month === 0 && day === 1) ||
+    Boolean(gameState && isDebugUnlocked());
+  return { active, calendarYear: month === 0 ? year - 1 : year };
+}
+
+// Aviso de la última apertura (una vez por año de calendario y cuenta).
+function maybeShowAdventFinalNotice() {
+  const { active, calendarYear } = getAdventFinalWindow();
+  if (!active || multiplayerSpectator) return;
+  const key = `glob_advent_final_notice_${getSessionUsername() || 'default'}_${calendarYear}`;
+  if (localStorage.getItem(key)) return;
+  localStorage.setItem(key, '1');
+  const claimed = getAdventCalendarDays(normalizeAdventCalendarState(gameState.adventCalendar).claimedDays, calendarYear);
+  const pending = ADVENT_CALENDAR_REWARDS.length - claimed.length;
+  const es = currentLanguage !== 'en';
+  const firstYear = calendarYear === 2026;
+  const subtitle = es
+    ? `Hoy y mañana (31 de diciembre y 1 de enero) el Calendario de Adviento abre todas sus recompensas por última vez: puedes reclamar gratis los ${pending} días que te falten, sin ganar mapas ni pagar Duckpasses. Durante enero se cerrará hasta el próximo diciembre.${firstYear ? ' ¡Gracias por formar parte del primer año de gloria de Glob Defenders!' : ' ¡Gracias por un año más defendiendo Globland!'}`
+    : `Today and tomorrow (December 31 and January 1) the Advent Calendar opens all of its rewards one last time: you can claim the ${pending} days you are missing for free, with no map wins or Duckpasses needed. In January it will close until next December.${firstYear ? ' Thank you for being part of Glob Defenders\' first year of glory!' : ' Thank you for another year defending Globland!'}`;
+  setTimeout(() => showRewardModal(
+    es ? '🎄 ¡Última oportunidad del Calendario!' : '🎄 Last chance for the Calendar!',
+    subtitle,
+    [
+      { image: NAUGHTY_LIST_REWARDS_ROOT + 'Logo de navidad (sin fondo)/ChristmasLogoGLD.png', label: { es: firstYear ? 'Gracias por el primer año de GlD' : 'Gracias por otro año de GlD', en: firstYear ? 'Thanks for GlD\'s first year' : 'Thanks for another year of GlD' } },
+      { image: 'Recursos/FROZEN CALENDAR CHRISTMAS (UPD6)/Skins/Advent Calendar/SnowGlob Set (VERDE)/SnowGlob-Body_SKEVO1.png', label: { es: pending > 0 ? `${pending} recompensas por reclamar` : 'Calendario completado', en: pending > 0 ? `${pending} rewards left to claim` : 'Calendar completed' } }
+    ]
+  ), 1800);
 }
 
 function isChristmasEventActive(date = new Date()) {
@@ -10863,9 +10901,13 @@ function renderAdventCalendar() {
   if (!modal || !grid || !status || !note || !balance) return;
 
   const now = new Date();
-  const { year, month, day } = getAdventCalendarDate(now);
+  const finalWindow = getAdventFinalWindow(now);
+  const { month, day } = getAdventCalendarDate(now);
+  // El 1 de enero se sigue mostrando el calendario de diciembre anterior.
+  const year = finalWindow.calendarYear;
   const title = document.getElementById('advent-calendar-title');
   const isTampered = updateAdventCalendarClock(now);
+  const isFinalOpen = finalWindow.active && !isTampered;
   const calendar = normalizeAdventCalendarState(gameState.adventCalendar);
   gameState.adventCalendar = calendar;
   const claimedDays = getAdventCalendarDays(calendar.claimedDays, year);
@@ -10890,6 +10932,14 @@ function renderAdventCalendar() {
     ? (currentLanguage === 'en'
       ? '⚠️ The device date moved backwards. All unclaimed rewards this year now require Duckpasses.'
       : '⚠️ La fecha del dispositivo retrocedió. Ahora todos los premios pendientes de este año requieren Duckpasses.')
+    : isFinalOpen
+      ? (currentLanguage === 'en'
+        ? '🎆 Last opening! Until January 1 you can claim every pending reward for free. In January the calendar closes until next December. Thank you for being part of GlD\'s first year of glory!'
+        : '🎆 ¡Última apertura! Hasta el 1 de enero puedes reclamar gratis todos los premios pendientes. En enero el calendario se cierra hasta el próximo diciembre. ¡Gracias por formar parte del primer año de gloria de GlD!')
+    : month === 0
+      ? (currentLanguage === 'en'
+        ? `The calendar is closed until December 1, ${year + 1}. See you next Christmas!`
+        : `El calendario está cerrado hasta el 1 de diciembre de ${year + 1}. ¡Nos vemos la próxima navidad!`)
     : !isAdventMonth
       ? (currentLanguage === 'en'
         ? `The calendar opens on December 1, ${year}.`
@@ -10938,8 +10988,9 @@ function renderAdventCalendar() {
     const isClaimed = claimedDays.includes(dayNumber);
     const isToday = dayNumber === currentDay;
     const isPast = dayNumber < currentDay || isAfterCalendar;
-    const canPay = !isClaimed && (isTampered || isPast);
-    const canClaim = !isClaimed && !isTampered && isToday && victoryDays.includes(dayNumber);
+    // Última apertura: cualquier día pendiente se reclama gratis, sin victoria ni pago.
+    const canPay = !isClaimed && !isFinalOpen && (isTampered || isPast);
+    const canClaim = !isClaimed && (isFinalOpen || (!isTampered && isToday && victoryDays.includes(dayNumber)));
     const cost = 637 + paidCount * 100;
     const tile = document.createElement('article');
     tile.className = `advent-day${isClaimed ? ' claimed' : ''}${isToday ? ' today' : ''}${canPay ? ' purchasable' : ''}`;
@@ -11009,7 +11060,9 @@ function renderAdventCalendar() {
       action.textContent = currentLanguage === 'en' ? 'Claimed ✓' : 'Reclamado ✓';
       action.disabled = true;
     } else if (canClaim) {
-      action.textContent = currentLanguage === 'en' ? 'Claim reward' : 'Reclamar premio';
+      action.textContent = isFinalOpen
+        ? (currentLanguage === 'en' ? 'Claim (last time)' : 'Reclamar (última vez)')
+        : (currentLanguage === 'en' ? 'Claim reward' : 'Reclamar premio');
       action.addEventListener('click', () => claimAdventDay(dayNumber));
     } else if (canPay) {
       action.textContent = currentLanguage === 'en' ? `Recover · ${cost} DP` : `Recuperar · ${cost} DP`;
@@ -11033,16 +11086,20 @@ function renderAdventCalendar() {
 function claimAdventDay(dayNumber) {
   if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 25) return;
   const now = new Date();
-  const { year, month, day } = getAdventCalendarDate(now);
+  const { month, day } = getAdventCalendarDate(now);
+  const finalWindow = getAdventFinalWindow(now);
+  const year = finalWindow.calendarYear;
   const isTampered = updateAdventCalendarClock(now);
-  if (isTampered || month !== 11 || day !== dayNumber) {
+  const isFinalOpen = finalWindow.active && !isTampered;
+  if (!isFinalOpen && (isTampered || month !== 11 || day !== dayNumber)) {
     renderAdventCalendar();
     return;
   }
   const calendar = normalizeAdventCalendarState(gameState.adventCalendar);
   const claimedDays = getAdventCalendarDays(calendar.claimedDays, year);
   const victoryDays = getAdventCalendarDays(calendar.victoryDays, year);
-  if (claimedDays.includes(dayNumber) || !victoryDays.includes(dayNumber)) {
+  // En la última apertura no hace falta haber ganado un mapa ese día.
+  if (claimedDays.includes(dayNumber) || (!isFinalOpen && !victoryDays.includes(dayNumber))) {
     renderAdventCalendar();
     return;
   }
@@ -12344,8 +12401,8 @@ function getProfileAvatarChoices() {
     });
   });
   // Enemigos de contrato con dos fases (Cand/Candsthom, Bunny/Madbid): al completar el
-  // contrato se pueden usar las dos imágenes. Son de evento: solo en diciembre y enero.
-  if (isDebugUnlocked() || isNaughtyListActive()) {
+  // contrato se pueden usar las dos imágenes como perfil, para siempre.
+  {
     const completedContracts = gameState.naughtyList?.completed || [];
     NAUGHTY_LIST_CONTRACTS.forEach(contract => {
       if (!Array.isArray(contract.forms) || contract.forms.length < 2) return;
@@ -12359,9 +12416,6 @@ function getProfileAvatarChoices() {
   }
   getUniqueProfileEnemies().forEach(({ type, image, types }) => {
     if (types.some(isChristmasEnemyType) && !isChristmasEventActive()) return;
-    // Enemigos de evento navideño de los contratos: solo en diciembre y enero.
-    if (types.some(enemyType => ENEMY_TYPES[enemyType]?.eventOnly === 'christmas') &&
-        !isNaughtyListActive() && !isDebugUnlocked()) return;
     if (!types.some(isProfileEnemyFramed)) return;
     avatars.push({
       id: `enemy:${type}`,
@@ -21261,7 +21315,8 @@ function activateGTack(t) {
 // ===== OWNER DEBUG: concesiones navideñas por apartado =====
 // Son declaraciones de función (no const) para que estén disponibles al montar el panel.
 function ownerGrantAdventCalendar() {
-  const { year } = getAdventCalendarDate(new Date());
+  // El 1 de enero el calendario sigue siendo el del año anterior.
+  const year = getAdventFinalWindow(new Date()).calendarYear;
   const calendar = normalizeAdventCalendarState(gameState.adventCalendar);
   const claimedDays = getAdventCalendarDays(calendar.claimedDays, year);
   const granted = ADVENT_CALENDAR_REWARDS
@@ -21289,7 +21344,8 @@ function ownerGrantWinterPass() {
   return pending.length;
 }
 
-// Lista de Indeseables: marca los 13 contratos como completados y aplica sus hitos.
+// Lista de Indeseables: marca todos los contratos (13 base + 6 de Año Nuevo) como completados
+// y aplica sus hitos, incluido el final (New Globyear y Christmas Tree de Marrón).
 function ownerGrantNaughtyList() {
   gameState.naughtyList = normalizeNaughtyListState(gameState.naughtyList);
   const state = gameState.naughtyList;

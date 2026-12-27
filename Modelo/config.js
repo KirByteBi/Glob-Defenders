@@ -1684,7 +1684,7 @@ const NAUGHTY_LIST_MILESTONES = [
     ], status: 'ready', pendingReason: '' },
   { at: 13, rewards: [
       { type: 'tower', id: 'Obsidian_Granate', name: { es: 'Familia Granate', en: 'Garnet Family' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Globs de recompensa/Familia Granate/Obsidian Glob (EVO1).png' },
-      { type: 'skin', id: 'gingerbread_set', name: { es: 'Gingerbread', en: 'Gingerbread' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png' }
+      { type: 'skin', id: 'gingerbread_set', name: { es: 'Gingerbread (skin de Granate)', en: 'Gingerbread (Garnet skin)' }, image: NAUGHTY_LIST_REWARDS_ROOT + 'Skins de contrato/Gingerbread Set (granate)/GingerGlob_EVO1.png' }
     ], status: 'ready', pendingReason: '' },
   // Todos los contratos, extras de Año Nuevo incluidos.
   { at: NAUGHTY_LIST_CONTRACTS.length, rewards: [
